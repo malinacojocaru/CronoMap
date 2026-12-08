@@ -56,38 +56,58 @@ Pentru a face un cont admin: în Firestore, la documentul utilizatorului din `us
 
 ## Resurse GIS
 
-### Date vectoriale (monumente)
+### 1. Date geospațiale
 
-| Resursă | Ce conține | Cum o folosim |
-|---------|------------|---------------|
-| Lista Monumentelor Istorice (LMI) 2015, Ministerul Culturii (cultura.ro); actualizată prin Ordinul MC nr. 2828/2015, publicat în Monitorul Oficial nr. 113 bis/2016 | Codul LMI, denumirea, adresa și datarea fiecărui monument din București | Completăm `cod_lmi`, `an` și `descriere` în `public/data/monumente.geojson` |
-| OpenStreetMap (elementele cu tag-ul `historic=*`) | Coordonatele monumentelor | Coordonate pentru monumentele din LMI, care nu au coordonate |
-| Colecția `fotografii` din Firestore | Fotografii vechi cu an și coordonate | Puncte afișate pe hartă, adăugate de admin |
+**a) Hărți vechi ale Bucureștiului (raster), de pe Wikimedia Commons, toate în domeniul public**
 
-### Hărți vechi (raster)
+| An | Fișier Commons | Detalii |
+|----|----------------|---------|
+| 1900 | [Bukarest 1900.JPG](https://commons.wikimedia.org/wiki/File:Bukarest_1900.JPG) | 2409 × 1779 px, autor necunoscut |
+| 1911 | [București, harta 1911, Serviciul Geografic al Armatei.jpg](https://commons.wikimedia.org/wiki/File:Bucure%C8%99ti,_harta_1911,_Serviciul_Geografic_al_Armatei.jpg) | Planul oficial al orașului, scara 1:5000, 10000 × 8487 px |
+| 1934 | [Harta București cu Împrejurimile 1934 Socec.jpg](https://commons.wikimedia.org/wiki/File:Harta_Bucure%C8%99ti_cu_%C3%8Emprejurimile_1934_Socec.jpg) | Litografia Socec & Co, 2022 × 2686 px |
 
-| Hartă | Perioadă | Unde se găsește |
-|-------|----------|-----------------|
-| Planul Director de Tragere (Serviciul Geografic al Armatei), scara 1:20 000 | 1916–1959 | Foi scanate și georeferențiate în proiectul eHarta (geo-spatial.org) |
-| Arcanum Maps | diverse | Serviciu WMTS cu hărți georeferențiate (cu abonament), de folosit doar dacă găsim acolo București |
+Imaginile nu au coordonate. Le georeferențiem în QGIS cu puncte de control (biserici, piețe, intersecții care există și azi) și obținem GeoTIFF-uri.
 
-Hărțile pe care le găsim doar scanate le georeferențiem în ArcGIS Online sau QGIS și le publicăm ca Tile Layer. Peste ele vin widget-urile Swipe și TimeSlider (M2).
+**b) Monumente istorice (vector, puncte), din Wikidata**
+- Interogare SPARQL pe https://query.wikidata.org: elementele care au cod LMI (proprietatea P1770), sunt situate în București (P131 = Q19660) și au coordonate (P625).
+- Câmpuri extrase: nume, cod LMI, an (P571), descriere, imagine (P18) și coordonate.
+- Rezultatul îl transformăm în GeoJSON (puncte, WGS84).
 
-### Servicii ArcGIS folosite
+**c) Fotografii de altădată, din Wikimedia Commons API**
+- Folosim API-ul MediaWiki (`commons.wikimedia.org/w/api.php`) pentru a căuta fotografii vechi după monument, categorie sau coordonate.
 
-- Basemap `arcgis/topographic`: harta de azi
-- Geocoding: widget-ul Search
-- Routing (mod pietonal): traseele dintre monumente
-- `GeoJSONLayer`: stratul de monumente
+**d) Date ale aplicației (Cloud Firestore)**
+- Colecțiile `users`, `trasee` și `fotografii`. Traseele salvate conțin coordonatele monumentelor de pe traseu.
 
-### Accesul la date
+### 2. Reprezentări de tip Feature Layer
 
-ArcGIS Online nu permite accesul public cu API key la Feature Service-urile publicate din conturi gratuite. De aceea nu publicăm Feature Service-uri:
-- monumentele sunt un fișier GeoJSON servit chiar de aplicație (`public/data`);
-- datele care se schimbă (trasee, fotografii) stau în Firestore;
-- API key-ul ArcGIS e folosit doar pentru serviciile de bază (basemap, geocoding, routing).
+| Strat | Tip | Sursă | Folosire |
+|-------|-----|-------|----------|
+| Monumente istorice | `FeatureLayer` (puncte) | Hosted feature layer în ArcGIS Online, creat din GeoJSON-ul din Wikidata | Popup cu detalii, căutare pe rază de 500 m, editare de către admin |
+| Hărți vechi 1900 / 1911 / 1934 | `TileLayer` / `ImageryTileLayer` | GeoTIFF-urile georeferențiate, publicate în ArcGIS Online | Widget-urile Swipe și Time Slider |
+| Traseu generat | `GraphicsLayer` | Rezultatul serviciului de rutare | Desenarea traseului pe hartă |
+| Rezultatele căutării | `GraphicsLayer` | Buffer de 500 m și monumentele din interior | Evidențierea pe hartă |
 
-Dacă vrem totuși un Feature Service, variantele sunt: acces privat cu login ArcGIS Online (ok pentru demo) sau un serviciu WMS/WFS publicat cu GeoServer.
+### 3. Servicii de date și servicii GIS
+
+| Serviciu | Tip | Folosire |
+|----------|-----|----------|
+| Monumente | **Feature Service** (hosted, ArcGIS Online) | Citire pentru toți utilizatorii, editare de către admin cu widget-ul Editor |
+| Hărți vechi | **Tile / Image Service** (ArcGIS Online) | Afișarea hărților istorice |
+| Basemap (`arcgis/topographic`) | ArcGIS Basemap Styles Service | Harta de azi, peste care se suprapun hărțile vechi |
+| Geocoding | ArcGIS Geocoding Service | Widget-ul Search |
+| Routing (mod pietonal) | ArcGIS Routing Service | Traseul pe jos între monumente |
+| Căutarea pe rază | Query pe Feature Layer cu distanța de 500 m | Monumentele din jurul unui punct |
+| Wikidata SPARQL | Serviciu extern de date | Sursa listei de monumente |
+| Wikimedia Commons API | Serviciu extern de date | Hărțile vechi și fotografiile |
+
+### 4. Accesul la Feature Service
+
+Conturile publice ArcGIS Online nu permit accesul la un Feature Service publicat folosind doar un API key. Pentru stratul de monumente sunt două variante:
+- **Acces privat cu login ArcGIS Online.** Aplicația cere autentificare cu contul nostru. Merge pentru demo și pentru adminul care editează.
+- **Acces la resursa privată din contul ArcGIS Developers**, configurat pe API key, conform soluției recomandate pe platforma ArcGIS.
+
+Variantă de rezervă, dacă niciuna nu merge: monumentele rămân un `GeoJSONLayer` servit chiar de aplicație. Editarea se face atunci prin Firestore, nu cu widget-ul Editor.
 
 ## Publicare
 
