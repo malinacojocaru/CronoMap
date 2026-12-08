@@ -68,8 +68,6 @@ Pentru a face un cont admin: în Firestore, la documentul utilizatorului din `us
 
 | Hartă | Perioadă | Unde se găsește |
 |-------|----------|-----------------|
-| Planul Borroczyn | 1846–1852 | Muzeul Municipiului București, colecțiile digitale BCU București |
-| Planul Pappasoglu | 1871 | Muzeul Municipiului București, colecțiile digitale BCU București |
 | Planul Director de Tragere (Serviciul Geografic al Armatei), scara 1:20 000 | 1916–1959 | Foi scanate și georeferențiate în proiectul eHarta (geo-spatial.org) |
 | Arcanum Maps | diverse | Serviciu WMTS cu hărți georeferențiate (cu abonament), de folosit doar dacă găsim acolo București |
 
