@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isLoggedIn() { return request.auth != null; }
+    function isAdmin() {
+      return isLoggedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.rol == 'admin';
+    }
+
+    // fiecare utilizator isi vede si isi creeaza propriul profil; rolul il schimba doar adminul
+    match /users/{uid} {
+      allow read: if isLoggedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isLoggedIn() && request.auth.uid == uid && request.resource.data.rol == 'utilizator';
+      allow update, delete: if isAdmin();
+    }
+
+    // traseele: fiecare utilizator le vede si le modifica doar pe ale lui
+    match /trasee/{id} {
+      allow read, update, delete: if isLoggedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isLoggedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    // fotografiile vechi: toata lumea le vede, doar adminul le adauga
+    match /fotografii/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

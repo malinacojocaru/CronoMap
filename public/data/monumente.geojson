@@ -1,0 +1,17 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [26.0973, 44.4413] },
+      "properties": { "nume": "Ateneul Român", "an": 1888, "cod_lmi": "de completat", "descriere": "Sală de concerte, simbol al Bucureștiului." } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [26.0965, 44.4310] },
+      "properties": { "nume": "Palatul CEC", "an": 1900, "cod_lmi": "de completat", "descriere": "Sediul istoric al Casei de Depuneri, pe Calea Victoriei." } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [26.0987, 44.4314] },
+      "properties": { "nume": "Biserica Stavropoleos", "an": 1724, "cod_lmi": "de completat", "descriere": "Biserică în stil brâncovenesc din Centrul Vechi." } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [26.1013, 44.4300] },
+      "properties": { "nume": "Hanul lui Manuc", "an": 1808, "cod_lmi": "de completat", "descriere": "Cel mai vechi han din București care încă funcționează." } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [26.1005, 44.4297] },
+      "properties": { "nume": "Curtea Veche", "an": 1459, "cod_lmi": "de completat", "descriere": "Ruinele curții domnești din Centrul Vechi." } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [26.0784, 44.4673] },
+      "properties": { "nume": "Arcul de Triumf", "an": 1936, "cod_lmi": "de completat", "descriere": "Monument ridicat în forma actuală în 1936." } }
+  ]
+}
