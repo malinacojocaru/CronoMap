@@ -119,6 +119,10 @@ python tools/wikidata_to_geojson.py
 
 Scriptul interoghează Wikidata și scrie `data/monumente.geojson`, apoi îl copiază identic în `public/data/monumente.geojson`. Proprietățile GeoJSON sunt `id` (identificator numeric), `nume`, `cod_lmi`, `an`, `descriere`, `poza` (URL Commons), `wikidata` (URL-ul itemului) și `commons_cat` (categoria Wikimedia Commons); geometria conține coordonatele WGS84 în ordinea longitudine, latitudine.
 
+## Încărcarea monumentelor în aplicație
+
+Aplicația încarcă `public/data/monumente.geojson` local, la `/data/monumente.geojson`, într-un `GeoJSONLayer`. Selectarea unui punct afișează numele, codul LMI, anul, descrierea, fotografia actuală dacă există și linkul către Wikidata. Cheia ArcGIS este citită din environment și nu este inclusă în date sau în documentație.
+
 ## Publicare
 
 ```
