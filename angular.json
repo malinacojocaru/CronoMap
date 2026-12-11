@@ -18,7 +18,6 @@
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "assets": [{ "glob": "**/*", "input": "public" }],
-            "loader": { ".woff2": "file" },
             "styles": [
               "node_modules/@arcgis/core/assets/esri/themes/light/main.css",
               "src/styles.css"
