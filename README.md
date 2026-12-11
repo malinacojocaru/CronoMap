@@ -69,9 +69,9 @@ Pentru a face un cont admin: în Firestore, la documentul utilizatorului din `us
 Imaginile nu au coordonate. Le georeferențiem în QGIS cu puncte de control (biserici, piețe, intersecții care există și azi) și obținem GeoTIFF-uri.
 
 **b) Monumente istorice (vector, puncte), din Wikidata**
-- Interogare SPARQL pe https://query.wikidata.org: elementele care au cod LMI (proprietatea P1770), sunt situate în București (P131 = Q19660) și au coordonate (P625).
+- Interogare SPARQL pe https://query.wikidata.org: elementele care au cod LMI (proprietatea P1770), sunt situate în București (P131 direct sau indirect către Q19660) și au coordonate (P625).
 - Câmpuri extrase: nume, cod LMI, an (P571), descriere, imagine (P18) și coordonate.
-- Rezultatul îl transformăm în GeoJSON (puncte, WGS84).
+- Rezultatul se generează ca GeoJSON (puncte, WGS84) prin scriptul descris mai jos.
 
 **c) Fotografii de altădată, din Wikimedia Commons API**
 - Folosim API-ul MediaWiki (`commons.wikimedia.org/w/api.php`) pentru a căuta fotografii vechi după monument, categorie sau coordonate.
@@ -108,6 +108,16 @@ Conturile publice ArcGIS Online nu permit accesul la un Feature Service publicat
 - **Acces la resursa privată din contul ArcGIS Developers**, configurat pe API key, conform soluției recomandate pe platforma ArcGIS.
 
 Variantă de rezervă, dacă niciuna nu merge: monumentele rămân un `GeoJSONLayer` servit chiar de aplicație. Editarea se face atunci prin Firestore, nu cu widget-ul Editor.
+
+## Generarea datelor despre monumente
+
+Instalați dependența scriptului cu `python -m pip install -r tools/requirements.txt`, apoi rulați:
+
+```bash
+python tools/wikidata_to_geojson.py
+```
+
+Scriptul interoghează Wikidata și scrie `data/monumente.geojson`, apoi îl copiază identic în `public/data/monumente.geojson`. Proprietățile GeoJSON sunt `id` (identificator numeric), `nume`, `cod_lmi`, `an`, `descriere`, `poza` (URL Commons), `wikidata` (URL-ul itemului) și `commons_cat` (categoria Wikimedia Commons); geometria conține coordonatele WGS84 în ordinea longitudine, latitudine.
 
 ## Publicare
 
