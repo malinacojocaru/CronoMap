@@ -8,3 +8,4 @@ dist/
 src/environments/environment.ts
 __pycache__/
 *.pyc
+data/harti/
