@@ -6,5 +6,6 @@ dist/
 .DS_Store
 .vscode/
 src/environments/environment.ts
+src/environments/environment.local.ts
 __pycache__/
 *.pyc
