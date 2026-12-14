@@ -3,6 +3,8 @@ import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FirebaseError } from '@angular/fire/app';
 import { AuthService } from '../../services/auth.service';
+import { IconComponent } from '../../components/icon/icon.component';
+import { DataRoPipe } from '../../components/data-ro.pipe';
 import { MapTourOverlayService } from '../../services/map-tour-overlay.service';
 import { MonumentsService } from '../../services/monuments.service';
 import {
@@ -15,66 +17,100 @@ import { Traseu, TraseeService } from '../../services/trasee.service';
 @Component({
   selector: 'app-trasee',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, IconComponent, DataRoPipe],
   template: `
     <div class="page">
-      <div class="page-header">
+      <header class="page-header">
         <div>
-          <h2>Traseele mele</h2>
+          <h1 class="page-title">Traseele mele</h1>
           <p class="page-subtitle">
             Traseele personale salvate din hartă și tururile ghidate la care ești înscris.
           </p>
         </div>
-      </div>
+      </header>
 
       @if (eroare()) {
-        <div class="alert alert-error">{{ eroare() }}</div>
+        <div class="alert alert-error" role="alert"><app-icon name="alert" [size]="16" />{{ eroare() }}</div>
       }
 
       @if (mesaj()) {
-        <div class="alert alert-success">{{ mesaj() }}</div>
+        <div class="alert alert-success" role="status"><app-icon name="check" [size]="16" />{{ mesaj() }}</div>
       }
 
       @if (loading()) {
-        <div class="empty-state">Se încarcă traseele tale...</div>
+        <div class="stack" aria-busy="true" aria-label="Se încarcă traseele tale">
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+        </div>
       } @else {
         <section class="section">
-          <h3>Trasee personale salvate ({{ trasee().length }})</h3>
-          <div class="stack">
-            @for (t of trasee(); track t.id) {
-              <article class="card route-card">
-                <div class="route-top">
-                  <div>
-                    <h4>{{ t.nume }}</h4>
-                    <div class="meta">
-                      <span>{{ t.monumente.length }} monumente</span>
-                      <span>• {{ t.distanta_km }} km</span>
-                      <span>• {{ t.durata_min }} min</span>
-                    </div>
-                  </div>
-                </div>
+          <div class="section-header">
+            <h2 class="section-title">
+              <span class="roundel" aria-hidden="true"><app-icon name="route" [size]="16" /></span>
+              Înscrierile mele la trasee ghidate
+              <span class="count">{{ inscrieri().length }}</span>
+            </h2>
+            <a routerLink="/trasee-ghidate" class="btn btn-ghost btn-sm">
+              Toate traseele ghidate
+              <app-icon name="arrowRight" [size]="16" />
+            </a>
+          </div>
 
-                @if (t.monumente.length > 0) {
-                  <div class="chip-list">
-                    @for (mId of t.monumente; track $index) {
-                      <span class="chip">{{ $index + 1 }}. {{ numeMonument(mId) }}</span>
+          <div class="stack">
+            @for (tour of inscrieri(); track tour.id) {
+              <article class="card tour" [class.is-past]="esteTrecut(tour)">
+                <div class="when" [class.past]="esteTrecut(tour)" [attr.aria-label]="tour.data_ora | date: 'dd.MM.yyyy, HH:mm'">
+                  <span class="when-day">{{ tour.data_ora | dataRo: 'zi' }}</span>
+                  <span class="when-month">{{ tour.data_ora | dataRo: 'luna' }}</span>
+                  <span class="when-time">{{ tour.data_ora | dataRo: 'ora' }}</span>
+                </div>
+                <div class="tour-main">
+                  <div class="tour-head">
+                    <div>
+                      <h3 class="tour-title">{{ tour.nume }}</h3>
+                      <div class="tour-meta">
+                        @if (tour.ghid_nume) {
+                          <span><app-icon name="user" [size]="15" />Ghid: <strong>{{ tour.ghid_nume }}</strong></span>
+                        }
+                        <span><app-icon name="stops" [size]="15" /><span class="num">{{ tour.monumente.length }}</span> monumente</span>
+                      </div>
+                    </div>
+                    @if (esteTrecut(tour)) {
+                      <span class="state state-past">Încheiat</span>
+                    } @else {
+                      <span class="state state-enrolled">Înscris</span>
                     }
                   </div>
-                }
 
-                <div class="row">
-                  <button class="btn btn-secondary btn-sm" (click)="veziTraseuPeHarta(t)">
-                    Vezi pe hartă
-                  </button>
-                  <button class="btn btn-danger btn-sm" (click)="stergeTraseu(t)">
-                    Șterge
-                  </button>
+                  @if (tour.monumente.length > 0) {
+                    <ol class="line-h" [class.past]="esteTrecut(tour)" [attr.aria-label]="'Stațiile traseului (' + tour.monumente.length + ')'">
+                      @for (mId of tour.monumente; track $index) {
+                        <li><span class="stop-name">{{ numeMonument(mId) }}</span></li>
+                      }
+                    </ol>
+                  }
+
+                  <div class="tour-actions">
+                    <button class="btn btn-secondary btn-sm" (click)="veziGhidatPeHarta(tour)">
+                      <app-icon name="map" [size]="16" />
+                      Vezi pe hartă
+                    </button>
+                    @if (esteTrecut(tour)) {
+                      <span class="note">Tur încheiat</span>
+                    } @else {
+                      <button class="btn btn-danger btn-sm" (click)="anuleazaInscrierea(tour)">
+                        Anulează înscrierea
+                      </button>
+                    }
+                  </div>
                 </div>
               </article>
             } @empty {
               <div class="empty-state">
-                Nu ai salvat încă niciun traseu personal.
-                Traseele generate pe hartă vor apărea aici.
+                <div class="empty-line" aria-hidden="true"><i></i><b></b><i></i><b></b><i></i></div>
+                <strong>Nu ești înscris la niciun tur</strong>
+                <p>Alege un tur din lista de trasee ghidate și apasă „Înscrie-te”.</p>
+                <a routerLink="/trasee-ghidate" class="btn btn-tour btn-sm">Vezi traseele ghidate</a>
               </div>
             }
           </div>
@@ -82,47 +118,51 @@ import { Traseu, TraseeService } from '../../services/trasee.service';
 
         <section class="section">
           <div class="section-header">
-            <h3>Înscrierile mele la trasee ghidate ({{ inscrieri().length }})</h3>
-            <a routerLink="/trasee-ghidate" class="btn btn-secondary btn-sm">
-              Vezi toate traseele ghidate
-            </a>
+            <h2 class="section-title">
+              <span class="roundel roundel-salvat" aria-hidden="true"><app-icon name="route" [size]="16" /></span>
+              Trasee personale salvate
+              <span class="count">{{ trasee().length }}</span>
+            </h2>
           </div>
-
           <div class="stack">
-            @for (tour of inscrieri(); track tour.id) {
-              <article class="card route-card" [class.route-past]="esteTrecut(tour)">
-                <div class="route-top">
+            @for (t of trasee(); track t.id) {
+              <article class="card route">
+                <div class="tour-head">
                   <div>
-                    <h4>{{ tour.nume }}</h4>
-                    <div class="meta">
-                      <span>📅 {{ tour.data_ora | date: 'dd.MM.yyyy, HH:mm' }}</span>
-                      @if (tour.ghid_nume) {
-                        <span>• Ghid: {{ tour.ghid_nume }}</span>
-                      }
-                      <span>• {{ tour.monumente.length }} monumente</span>
+                    <h3 class="tour-title">{{ t.nume }}</h3>
+                    <div class="tour-meta">
+                      <span><app-icon name="stops" [size]="15" /><span class="num">{{ t.monumente.length }}</span> monumente</span>
+                      <span><app-icon name="ruler" [size]="15" /><span class="num">{{ t.distanta_km }}</span> km</span>
+                      <span><app-icon name="clock" [size]="15" /><span class="num">{{ t.durata_min }}</span> min pe jos</span>
                     </div>
                   </div>
-                  @if (esteTrecut(tour)) {
-                    <span class="badge badge-muted">Încheiat</span>
-                  }
                 </div>
 
-                <div class="row">
-                  <button class="btn btn-secondary btn-sm" (click)="veziGhidatPeHarta(tour)">
+                @if (t.monumente.length > 0) {
+                  <ol class="line-h salvat" [attr.aria-label]="'Stațiile traseului (' + t.monumente.length + ')'">
+                    @for (mId of t.monumente; track $index) {
+                      <li><span class="stop-name">{{ numeMonument(mId) }}</span></li>
+                    }
+                  </ol>
+                }
+
+                <div class="tour-actions">
+                  <button class="btn btn-secondary btn-sm" (click)="veziTraseuPeHarta(t)">
+                    <app-icon name="map" [size]="16" />
                     Vezi pe hartă
                   </button>
-                  @if (esteTrecut(tour)) {
-                    <span class="past-note">Tur încheiat</span>
-                  } @else {
-                    <button class="btn btn-danger btn-sm" (click)="anuleazaInscrierea(tour)">
-                      Anulează înscrierea
-                    </button>
-                  }
+                  <button class="btn btn-danger btn-sm" (click)="stergeTraseu(t)">
+                    <app-icon name="trash" [size]="16" />
+                    Șterge
+                  </button>
                 </div>
               </article>
             } @empty {
               <div class="empty-state">
-                Nu ești înscris încă la niciun traseu ghidat.
+                <div class="empty-line" aria-hidden="true"><i></i><b></b><i></i><b></b><i></i></div>
+                <strong>Niciun traseu salvat</strong>
+                <p>Traseele pe jos pe care le generezi pe hartă vor apărea aici.</p>
+                <a routerLink="/" class="btn btn-secondary btn-sm">Deschide harta</a>
               </div>
             }
           </div>
@@ -131,56 +171,10 @@ import { Traseu, TraseeService } from '../../services/trasee.service';
     </div>
   `,
   styles: [`
-    .section {
-      margin-bottom: 28px;
-    }
-    .section h3 {
-      margin: 0 0 12px;
-      color: var(--cm-espresso);
-      font-size: 17px;
-    }
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .section-header h3 {
-      margin: 0;
-    }
-    .route-card {
+    .route {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-    }
-    .route-card.route-past {
-      background: #faf7f2;
-      border-color: #e4ddd0;
-    }
-    .route-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .past-note {
-      font-size: 13px;
-      color: var(--cm-muted);
-      font-style: italic;
-    }
-    .route-card h4 {
-      margin: 0 0 4px;
-      color: var(--cm-espresso);
-      font-size: 16px;
-    }
-    .meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--cm-muted);
+      gap: 14px;
     }
   `],
 })

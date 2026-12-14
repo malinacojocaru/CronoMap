@@ -17,87 +17,188 @@ import type { ArcgisMap } from '@arcgis/map-components/components/arcgis-map';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 import { ActiveMapTour, MapTourOverlayService } from '../../services/map-tour-overlay.service';
-import { MonumentsService } from '../../services/monuments.service';
+import { Monument, MonumentsService } from '../../services/monuments.service';
+import { IconComponent } from '../icon/icon.component';
 
 @Component({
   selector: 'app-map',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [IconComponent],
   template: `
-    <div class="map-shell">
-      @if (layerError()) {
-        <div class="layer-error" role="status">{{ layerError() }}</div>
-      }
+    <div class="map-shell" [class.has-tour]="!!tourOverlay.activeTour()">
       @if (tourOverlay.activeTour(); as tour) {
-        <div class="tour-banner" role="region" aria-label="Traseu activ pe hartă">
-          <div>
-            <strong>{{ tour.title }}</strong>
-            <div class="tour-banner-sub">
-              {{ tour.subtitle ? tour.subtitle + ' • ' : '' }}{{ tour.monumentIds.length }} monumente
-            </div>
+        <aside class="tour-panel" role="region" aria-label="Traseu activ pe hartă">
+          <div class="tp-head">
+            <span class="roundel" [class.roundel-salvat]="tour.source === 'salvat'" aria-hidden="true">
+              <app-icon name="route" [size]="18" />
+            </span>
+            <div class="tp-kind">{{ tour.source === 'salvat' ? 'Traseu salvat' : 'Traseu ghidat' }}</div>
+            <button type="button" class="btn btn-ghost btn-icon tp-close" (click)="tourOverlay.clear()">
+              <app-icon name="x" />
+              <span class="sr-only">Închide traseul</span>
+            </button>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="tourOverlay.clear()">
+          <h2 class="tp-title">{{ tour.title }}</h2>
+          <p class="tp-sub">
+            {{ tour.subtitle ? tour.subtitle + ' • ' : '' }}<span class="num">{{ tour.monumentIds.length }}</span>
+            {{ tour.monumentIds.length === 1 ? 'monument' : 'monumente' }}
+          </p>
+
+          <div class="tp-stops">
+            @if (tourStops(); as stops) {
+              <ol class="line-v" [class.salvat]="tour.source === 'salvat'">
+                @for (m of stops; track m.id; let i = $index) {
+                  <li>
+                    <span class="dot">{{ i + 1 }}</span>
+                    <div class="stop-body">
+                      <div class="stop-name">{{ m.nume }}</div>
+                      @if (m.cod_lmi) {
+                        <span class="stop-code">{{ m.cod_lmi }}</span>
+                      }
+                    </div>
+                  </li>
+                }
+              </ol>
+              @if (stops.length < tour.monumentIds.length) {
+                <p class="hint tp-missing">
+                  {{ tour.monumentIds.length - stops.length }} monumente nu mai există în stratul de date.
+                </p>
+              }
+            } @else {
+              <div class="skeleton tp-skel"></div>
+            }
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-block" (click)="tourOverlay.clear()">
             Închide traseul
           </button>
-        </div>
+        </aside>
       }
-      <arcgis-map
-        #mapElement
-        basemap="streets-vector"
-        center="26.10, 44.43"
-        zoom="12"
-        (arcgisViewReadyChange)="onViewReady()"
-      >
-        <arcgis-zoom slot="top-left"></arcgis-zoom>
-        <arcgis-locate slot="top-left"></arcgis-locate>
-        <arcgis-search slot="top-right"></arcgis-search>
-      </arcgis-map>
+
+      <div class="map-area">
+        @if (layerError()) {
+          <div class="layer-error" role="status">
+            <app-icon name="alert" [size]="16" />
+            {{ layerError() }}
+          </div>
+        }
+        <arcgis-map
+          #mapElement
+          basemap="streets-vector"
+          center="26.10, 44.43"
+          zoom="12"
+          (arcgisViewReadyChange)="onViewReady()"
+        >
+          <arcgis-zoom slot="top-left"></arcgis-zoom>
+          <arcgis-locate slot="top-left"></arcgis-locate>
+          <arcgis-search slot="top-right"></arcgis-search>
+        </arcgis-map>
+      </div>
     </div>
   `,
   styles: [`
     :host { display: block; height: 100%; min-height: 0; }
-    .map-shell { position: relative; width: 100%; height: 100%; min-height: 0; }
+    .map-shell {
+      display: grid;
+      grid-template-columns: 1fr;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+    .map-shell.has-tour { grid-template-columns: 380px 1fr; }
+    .map-area { position: relative; min-width: 0; min-height: 0; }
     arcgis-map { display: block; width: 100%; height: 100%; }
+
+    .tour-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+      padding: 20px 22px 22px;
+      background: var(--cm-surface);
+      border-right: 1px solid var(--cm-line);
+      overflow: hidden;
+      animation: tp-in 240ms var(--cm-ease);
+    }
+    @keyframes tp-in {
+      from { opacity: 0; transform: translateX(-12px); }
+      to { opacity: 1; transform: none; }
+    }
+    .tp-head { display: flex; align-items: center; gap: 10px; }
+    .tp-kind {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--cm-ink-2);
+    }
+    .tp-close { margin-left: auto; margin-right: -8px; }
+    .tp-title {
+      margin-top: 10px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .tp-sub { font-size: 0.9375rem; color: var(--cm-ink-2); }
+    .tp-stops {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      margin: 18px -22px 14px;
+      padding: 4px 22px;
+    }
+    .tp-skel { height: 220px; }
+    .tp-missing { margin-top: 12px; }
+
     .layer-error {
       position: absolute;
-      z-index: 1;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      max-width: calc(100% - 32px);
-      padding: 8px 12px;
-      border-radius: 4px;
-      background: #fff3f0;
-      color: #7d251a;
-      box-shadow: 0 1px 4px #0003;
-      font-size: 14px;
-    }
-    .tour-banner {
-      position: absolute;
       z-index: 2;
-      bottom: 18px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%);
       max-width: calc(100% - 32px);
       display: flex;
       align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
+      gap: 8px;
       padding: 10px 14px;
-      border-radius: 10px;
-      background: rgba(59, 47, 47, 0.95);
-      color: #fff;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-      font-size: 14px;
+      border-radius: var(--cm-radius-sm);
+      background: var(--cm-surface);
+      color: var(--cm-danger);
+      box-shadow: var(--cm-shadow-lift);
+      font-size: 0.9375rem;
+      font-weight: 600;
     }
-    .tour-banner-sub {
-      font-size: 12px;
-      color: var(--cm-gold);
+
+    @media (max-width: 1100px) and (min-width: 761px) {
+      .map-shell.has-tour { grid-template-columns: 320px 1fr; }
+    }
+    @media (max-width: 760px) {
+      .map-shell.has-tour {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+      }
+      .tour-panel {
+        order: 2;
+        max-height: 46vh;
+        padding: 14px 16px 16px;
+        border-right: 0;
+        border-top: 1px solid var(--cm-line);
+        border-radius: var(--cm-radius) var(--cm-radius) 0 0;
+        box-shadow: 0 -6px 20px rgba(22, 24, 29, 0.1);
+        animation-name: tp-up;
+      }
+      @keyframes tp-up {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: none; }
+      }
+      .tp-title { margin-top: 6px; font-size: 1.25rem; }
+      .tp-stops { margin: 12px -16px 10px; padding: 4px 16px; }
     }
   `],
 })
 export class MapComponent {
   readonly layerError = signal<string | null>(null);
+  /** Monumentele traseului activ, în ordine, pentru panoul lateral (null = se încarcă). */
+  readonly tourStops = signal<Monument[] | null>(null);
   readonly tourOverlay = inject(MapTourOverlayService);
   private auth = inject(AuthService);
   private monumentsService = inject(MonumentsService);
@@ -105,6 +206,7 @@ export class MapComponent {
   @ViewChild('mapElement', { static: true }) private mapElement!: ElementRef<ArcgisMap>;
   private layerAdded = false;
   private tourLayer: GraphicsLayer | null = null;
+  private monumentsLayer: GeoJSONLayer | null = null;
   private renderSeq = 0;
   private lastAuthUid: string | null | undefined = undefined;
 
@@ -147,9 +249,9 @@ export class MapComponent {
       outFields: ['*'],
       renderer: new SimpleRenderer({
         symbol: new SimpleMarkerSymbol({
-          color: [128, 45, 37, 0.95],
+          color: [31, 91, 216, 1],
           size: 9,
-          outline: { color: [255, 255, 255, 255], width: 1.5 },
+          outline: { color: [255, 255, 255, 255], width: 1.75 },
         }),
       }),
       popupTemplate: {
@@ -159,6 +261,7 @@ export class MapComponent {
       },
     });
 
+    this.monumentsLayer = monuments;
     mapElement.map.add(monuments);
     this.tourLayer = new GraphicsLayer({ title: 'Traseu selectat' });
     mapElement.map.add(this.tourLayer);
@@ -172,6 +275,8 @@ export class MapComponent {
   private resetInteractiveMapState(): void {
     this.renderSeq++;
     this.tourLayer?.removeAll();
+    this.tourStops.set(null);
+    this.setMonumentsDimmed(false);
 
     const mapEl = this.mapElement?.nativeElement;
     if (!mapEl) {
@@ -201,15 +306,22 @@ export class MapComponent {
 
     const seq = ++this.renderSeq;
     this.tourLayer.removeAll();
+    this.tourStops.set(null);
+    this.setMonumentsDimmed(!!tour);
     if (!tour || tour.monumentIds.length === 0) {
+      if (tour) {
+        this.tourStops.set([]);
+      }
       return;
     }
+    const lineColor = tour.source === 'salvat' ? [238, 127, 26, 1] : [215, 50, 43, 1];
 
     try {
       const monuments = await this.monumentsService.getByIds(tour.monumentIds);
       if (seq !== this.renderSeq || !this.tourLayer) {
         return;
       }
+      this.tourStops.set(monuments);
       if (monuments.length === 0) {
         return;
       }
@@ -222,9 +334,10 @@ export class MapComponent {
               paths: [monuments.map((m) => [m.lon, m.lat])],
             }),
             symbol: new SimpleLineSymbol({
-              color: [128, 45, 37, 0.9],
-              width: 3.5,
-              style: 'short-dash',
+              color: lineColor,
+              width: 6,
+              cap: 'round',
+              join: 'round',
             }),
           }),
         );
@@ -240,9 +353,9 @@ export class MapComponent {
             geometry: point,
             attributes: { nume: m.nume, cod_lmi: m.cod_lmi, ordine: index + 1 },
             symbol: new SimpleMarkerSymbol({
-              color: [59, 47, 47, 1],
-              size: 22,
-              outline: { color: [243, 217, 164, 255], width: 2 },
+              color: [255, 255, 255, 1],
+              size: 24,
+              outline: { color: lineColor, width: 4.5 },
             }),
             popupTemplate: {
               title: `{ordine}. {nume}`,
@@ -253,9 +366,10 @@ export class MapComponent {
             geometry: point,
             symbol: new TextSymbol({
               text: String(index + 1),
-              color: [255, 255, 255, 1],
-              yoffset: -4,
-              font: { size: 11, weight: 'bold' },
+              color: [22, 24, 29, 1],
+              verticalAlignment: 'middle',
+              horizontalAlignment: 'center',
+              font: { size: 10, weight: 'bold' },
             }),
           }),
         );
@@ -270,35 +384,57 @@ export class MapComponent {
       }
     } catch (error) {
       console.error('Nu s-a putut afișa traseul pe hartă.', error);
+      if (seq === this.renderSeq) {
+        this.tourStops.set([]);
+      }
+    }
+  }
+
+  /** Când un traseu e pe hartă, celelalte monumente se estompează ca linia să se citească prima. */
+  private setMonumentsDimmed(dimmed: boolean): void {
+    if (this.monumentsLayer) {
+      this.monumentsLayer.opacity = dimmed ? 0.35 : 1;
     }
   }
 
   private createPopupContent(attributes: Record<string, unknown>): HTMLElement {
     const content = document.createElement('div');
+    content.className = 'cm-popup';
     const year = attributes['an'];
-
-    content.append(
-      this.createDetail('Cod LMI', attributes['cod_lmi']),
-      this.createDetail('An', year === null || year === undefined || year === '' ? 'necunoscut' : year),
-      this.createDetail('Descriere', attributes['descriere']),
-    );
 
     const photoUrl = this.httpUrl(attributes['poza']);
     if (photoUrl) {
       const image = document.createElement('img');
+      image.className = 'cm-popup-photo';
       image.src = photoUrl;
       image.alt = `Fotografie actuală: ${this.displayValue(attributes['nume'])}`;
-      image.style.maxWidth = '100%';
-      image.style.height = 'auto';
+      image.loading = 'lazy';
       image.onerror = () => {
         image.style.display = 'none';
       };
       content.append(image);
     }
 
+    const facts = document.createElement('dl');
+    facts.className = 'cm-popup-facts';
+    facts.append(
+      ...this.createDetail('Cod LMI', attributes['cod_lmi'], 'cm-popup-code'),
+      ...this.createDetail('An', year === null || year === undefined || year === '' ? 'necunoscut' : year),
+    );
+    content.append(facts);
+
+    const description = this.displayValue(attributes['descriere']);
+    if (description) {
+      const text = document.createElement('p');
+      text.className = 'cm-popup-desc';
+      text.textContent = description;
+      content.append(text);
+    }
+
     const wikidataUrl = this.httpUrl(attributes['wikidata']);
     if (wikidataUrl) {
       const link = document.createElement('a');
+      link.className = 'cm-popup-link';
       link.href = wikidataUrl;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
@@ -309,12 +445,15 @@ export class MapComponent {
     return content;
   }
 
-  private createDetail(label: string, value: unknown): HTMLParagraphElement {
-    const detail = document.createElement('p');
-    const heading = document.createElement('strong');
-    heading.textContent = `${label}: `;
-    detail.append(heading, document.createTextNode(this.displayValue(value)));
-    return detail;
+  private createDetail(label: string, value: unknown, valueClass = ''): HTMLElement[] {
+    const term = document.createElement('dt');
+    term.textContent = label;
+    const detail = document.createElement('dd');
+    if (valueClass) {
+      detail.className = valueClass;
+    }
+    detail.textContent = this.displayValue(value) || '—';
+    return [term, detail];
   }
 
   private displayValue(value: unknown): string {
