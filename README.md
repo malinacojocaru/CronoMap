@@ -23,7 +23,7 @@ Proiect ISI 2026 – echipa 8, grupa 342C1.
 
 1. Instalați Node.js 20+ și Angular CLI: `npm install -g @angular/cli`
 2. Instalați dependențele: `npm install`
-3. Completați `src/environments/environment.ts`:
+3. Copiați modelul cu `cp src/environments/environment.example.ts src/environments/environment.ts`, apoi completați `environment.ts` (este ignorat de git, nu îl adăugați în repo):
    - datele proiectului Firebase (Firebase console > Project settings > Your apps > Web app)
    - cheia ArcGIS (developers.arcgis.com > API keys, cu acces la basemaps și routing)
 4. Porniți aplicația: `npm start`, apoi deschideți http://localhost:4200
@@ -65,6 +65,8 @@ Pentru a face un cont admin: în Firestore, la documentul utilizatorului din `us
 | 1900 | [Bukarest 1900.JPG](https://commons.wikimedia.org/wiki/File:Bukarest_1900.JPG) | 2409 × 1779 px, autor necunoscut |
 | 1911 | [București, harta 1911, Serviciul Geografic al Armatei.jpg](https://commons.wikimedia.org/wiki/File:Bucure%C8%99ti,_harta_1911,_Serviciul_Geografic_al_Armatei.jpg) | Planul oficial al orașului, scara 1:5000, 10000 × 8487 px |
 | 1934 | [Harta București cu Împrejurimile 1934 Socec.jpg](https://commons.wikimedia.org/wiki/File:Harta_Bucure%C8%99ti_cu_%C3%8Emprejurimile_1934_Socec.jpg) | Litografia Socec & Co, 2022 × 2686 px |
+
+Originalele se descarcă în `data/harti/` (folder ignorat de git), ca `bucuresti_1900.jpg`, `bucuresti_1911.jpg` și `bucuresti_1934.jpg`.
 
 Imaginile nu au coordonate. Le georeferențiem în QGIS cu puncte de control (biserici, piețe, intersecții care există și azi) și obținem GeoTIFF-uri.
 
