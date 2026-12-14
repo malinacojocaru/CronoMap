@@ -4,10 +4,13 @@ import '@arcgis/map-components/components/arcgis-zoom';
 import '@arcgis/map-components/components/arcgis-search';
 import '@arcgis/map-components/components/arcgis-locate';
 import esriConfig from '@arcgis/core/config';
+import type EsriMap from '@arcgis/core/Map';
 import GeoJSONLayer from '@arcgis/core/layers/GeoJSONLayer';
+import type WebTileLayer from '@arcgis/core/layers/WebTileLayer';
 import SimpleRenderer from '@arcgis/core/renderers/SimpleRenderer';
 import SimpleMarkerSymbol from '@arcgis/core/symbols/SimpleMarkerSymbol';
 import type { ArcgisMap } from '@arcgis/map-components/components/arcgis-map';
+import { HartaVeche, creeazaStratHartaVeche, incarcaHartiVechi } from './harti-vechi';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -30,6 +33,30 @@ import { environment } from '../../../environments/environment';
         <arcgis-locate slot="top-left"></arcgis-locate>
         <arcgis-search slot="top-right"></arcgis-search>
       </arcgis-map>
+
+      @if (hartiVechi().length) {
+        <fieldset class="harti-vechi">
+          <legend>Hartă veche</legend>
+          <div class="ani">
+            <label>
+              <input type="radio" name="harta-veche" [checked]="anSelectat() === null" (change)="alegeHarta(null)" />
+              <span>Azi</span>
+            </label>
+            @for (harta of hartiVechi(); track harta.an) {
+              <label>
+                <input type="radio" name="harta-veche" [checked]="anSelectat() === harta.an" (change)="alegeHarta(harta)" />
+                <span>{{ harta.an }}</span>
+              </label>
+            }
+          </div>
+          @if (anSelectat() !== null) {
+            <label class="opacitate">
+              <span>Opacitate: {{ opacitate() }}%</span>
+              <input type="range" min="0" max="100" step="5" [value]="opacitate()" (input)="schimbaOpacitatea($event)" />
+            </label>
+          }
+        </fieldset>
+      }
     </div>
   `,
   styles: [`
@@ -50,13 +77,45 @@ import { environment } from '../../../environments/environment';
       box-shadow: 0 1px 4px #0003;
       font-size: 14px;
     }
+    .harti-vechi {
+      position: absolute;
+      z-index: 1;
+      left: 16px;
+      bottom: 32px;
+      width: 248px;
+      max-width: calc(100% - 32px);
+      box-sizing: border-box;
+      margin: 0;
+      padding: 12px;
+      border: 0;
+      border-radius: 4px;
+      background: #fff;
+      color: #3b2f2f;
+      box-shadow: 0 1px 4px #0005;
+      font-size: 14px;
+    }
+    .harti-vechi legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-weight: bold; }
+    .ani { clear: both; display: flex; border: 1px solid #3b2f2f; border-radius: 4px; overflow: hidden; }
+    .ani label { position: relative; flex: 1; cursor: pointer; }
+    .ani label + label { border-left: 1px solid #3b2f2f; }
+    .ani input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+    .ani span { display: block; padding: 8px 0; text-align: center; }
+    .ani input:checked + span { background: #3b2f2f; color: #fff; }
+    .ani input:focus-visible + span { outline: 2px solid #007ac2; outline-offset: -3px; }
+    .opacitate { display: block; margin-top: 12px; }
+    .opacitate input { display: block; width: 100%; margin: 6px 0 0; accent-color: #802d25; }
   `],
 })
 export class MapComponent {
   readonly layerError = signal<string | null>(null);
+  readonly hartiVechi = signal<HartaVeche[]>([]);
+  readonly anSelectat = signal<number | null>(null);
+  readonly opacitate = signal(80);
 
   @ViewChild('mapElement', { static: true }) private mapElement!: ElementRef<ArcgisMap>;
   private layerAdded = false;
+  private map?: EsriMap;
+  private readonly straturiVechi = new Map<number, WebTileLayer>();
 
   constructor() {
     const apiKey = environment.arcgisApiKey?.trim();
@@ -76,6 +135,8 @@ export class MapComponent {
     }
 
     this.layerAdded = true;
+    this.map = mapElement.map;
+    void incarcaHartiVechi().then((harti) => this.hartiVechi.set(harti));
     const monuments = new GeoJSONLayer({
       url: '/data/monumente.geojson',
       title: 'Monumente istorice',
@@ -99,6 +160,29 @@ export class MapComponent {
       console.error('Nu s-a putut încărca stratul de monumente din GeoJSON.', error);
       this.layerError.set('Monumentele nu s-au putut încărca. Încercați să reîncărcați pagina.');
     });
+  }
+
+  alegeHarta(harta: HartaVeche | null): void {
+    this.anSelectat.set(harta?.an ?? null);
+    if (harta && !this.straturiVechi.has(harta.an)) {
+      const strat = creeazaStratHartaVeche(harta);
+      this.straturiVechi.set(harta.an, strat);
+      // indexul 0: sub stratul de monumente
+      this.map?.add(strat, 0);
+    }
+    this.actualizeazaStraturile();
+  }
+
+  schimbaOpacitatea(event: Event): void {
+    this.opacitate.set(Number((event.target as HTMLInputElement).value));
+    this.actualizeazaStraturile();
+  }
+
+  private actualizeazaStraturile(): void {
+    for (const [an, strat] of this.straturiVechi) {
+      strat.visible = an === this.anSelectat();
+      strat.opacity = this.opacitate() / 100;
+    }
   }
 
   private createPopupContent(attributes: Record<string, unknown>): HTMLElement {
