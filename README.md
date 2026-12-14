@@ -129,6 +129,8 @@ Scriptul interoghează Wikidata și scrie `data/monumente.geojson`, apoi îl cop
 
 Scriptul georeferențiază imaginile cu punctele de control din `data/georeferentiere/` și scrie dalele în `public/harti/` (folder ignorat de git). Pe hartă apare apoi panoul „Hartă veche”, cu anul și opacitatea. Fără dale, aplicația merge normal, dar panoul nu apare.
 
+Cu „Compară cu swipe” apare o linie care se trage stânga-dreapta: în stânga e harta aleasă, în dreapta harta de azi sau altă hartă veche.
+
 ## Încărcarea monumentelor în aplicație
 
 Aplicația încarcă `public/data/monumente.geojson` local, la `/data/monumente.geojson`, într-un `GeoJSONLayer`. Selectarea unui punct afișează numele, codul LMI, anul, descrierea, fotografia actuală dacă există și linkul către Wikidata. Cheia ArcGIS este citită din environment și nu este inclusă în date sau în documentație.

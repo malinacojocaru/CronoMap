@@ -1,9 +1,11 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, signal, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, computed, signal, ViewChild } from '@angular/core';
 import '@arcgis/map-components/components/arcgis-map';
 import '@arcgis/map-components/components/arcgis-zoom';
 import '@arcgis/map-components/components/arcgis-search';
 import '@arcgis/map-components/components/arcgis-locate';
+import '@arcgis/map-components/components/arcgis-swipe';
 import esriConfig from '@arcgis/core/config';
+import Collection from '@arcgis/core/core/Collection';
 import type EsriMap from '@arcgis/core/Map';
 import GeoJSONLayer from '@arcgis/core/layers/GeoJSONLayer';
 import type WebTileLayer from '@arcgis/core/layers/WebTileLayer';
@@ -32,6 +34,13 @@ import { environment } from '../../../environments/environment';
         <arcgis-zoom slot="top-left"></arcgis-zoom>
         <arcgis-locate slot="top-left"></arcgis-locate>
         <arcgis-search slot="top-right"></arcgis-search>
+        @if (swipeActiv()) {
+          <arcgis-swipe
+            [startLayers]="straturiStanga()"
+            [endLayers]="straturiDreapta()"
+            [position]="50"
+          ></arcgis-swipe>
+        }
       </arcgis-map>
 
       @if (hartiVechi().length) {
@@ -50,6 +59,23 @@ import { environment } from '../../../environments/environment';
             }
           </div>
           @if (anSelectat() !== null) {
+            <label class="swipe">
+              <input type="checkbox" [checked]="swipe()" (change)="comutaSwipe()" />
+              Compară cu swipe
+            </label>
+            @if (swipe()) {
+              <label class="comparatie">
+                <span>{{ anSelectat() }} în stânga, în dreapta:</span>
+                <select (change)="alegeComparatia($event)">
+                  <option value="" [selected]="anComparat() === null">Azi</option>
+                  @for (harta of hartiVechi(); track harta.an) {
+                    @if (harta.an !== anSelectat()) {
+                      <option [value]="harta.an" [selected]="anComparat() === harta.an">{{ harta.an }}</option>
+                    }
+                  }
+                </select>
+              </label>
+            }
             <label class="opacitate">
               <span>Opacitate: {{ opacitate() }}%</span>
               <input type="range" min="0" max="100" step="5" [value]="opacitate()" (input)="schimbaOpacitatea($event)" />
@@ -102,6 +128,10 @@ import { environment } from '../../../environments/environment';
     .ani span { display: block; padding: 8px 0; text-align: center; }
     .ani input:checked + span { background: #3b2f2f; color: #fff; }
     .ani input:focus-visible + span { outline: 2px solid #007ac2; outline-offset: -3px; }
+    .swipe { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; }
+    .swipe input { margin: 0; accent-color: #802d25; }
+    .comparatie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+    .comparatie select { padding: 4px; font: inherit; }
     .opacitate { display: block; margin-top: 12px; }
     .opacitate input { display: block; width: 100%; margin: 6px 0 0; accent-color: #802d25; }
   `],
@@ -111,6 +141,12 @@ export class MapComponent {
   readonly hartiVechi = signal<HartaVeche[]>([]);
   readonly anSelectat = signal<number | null>(null);
   readonly opacitate = signal(80);
+  readonly swipe = signal(false);
+  /** anul din dreapta liniei de swipe; null = harta de azi */
+  readonly anComparat = signal<number | null>(null);
+  readonly swipeActiv = computed(() => this.swipe() && this.anSelectat() !== null);
+  readonly straturiStanga = computed(() => this.colectie(this.anSelectat()));
+  readonly straturiDreapta = computed(() => this.colectie(this.anComparat()));
 
   @ViewChild('mapElement', { static: true }) private mapElement!: ElementRef<ArcgisMap>;
   private layerAdded = false;
@@ -163,13 +199,25 @@ export class MapComponent {
   }
 
   alegeHarta(harta: HartaVeche | null): void {
-    this.anSelectat.set(harta?.an ?? null);
-    if (harta && !this.straturiVechi.has(harta.an)) {
-      const strat = creeazaStratHartaVeche(harta);
-      this.straturiVechi.set(harta.an, strat);
-      // indexul 0: sub stratul de monumente
-      this.map?.add(strat, 0);
+    const an = harta?.an ?? null;
+    this.adaugaStratul(an);
+    if (an === null || an === this.anComparat()) {
+      this.anComparat.set(null);
     }
+    this.anSelectat.set(an);
+    this.actualizeazaStraturile();
+  }
+
+  comutaSwipe(): void {
+    this.swipe.update((activ) => !activ);
+    this.actualizeazaStraturile();
+  }
+
+  alegeComparatia(event: Event): void {
+    const valoare = (event.target as HTMLSelectElement).value;
+    const an = valoare ? Number(valoare) : null;
+    this.adaugaStratul(an);
+    this.anComparat.set(an);
     this.actualizeazaStraturile();
   }
 
@@ -178,9 +226,24 @@ export class MapComponent {
     this.actualizeazaStraturile();
   }
 
+  private adaugaStratul(an: number | null): void {
+    const harta = this.hartiVechi().find((h) => h.an === an);
+    if (harta && !this.straturiVechi.has(harta.an)) {
+      const strat = creeazaStratHartaVeche(harta);
+      this.straturiVechi.set(harta.an, strat);
+      // indexul 0: sub stratul de monumente
+      this.map?.add(strat, 0);
+    }
+  }
+
+  private colectie(an: number | null): Collection<WebTileLayer> {
+    const strat = an === null ? undefined : this.straturiVechi.get(an);
+    return new Collection(strat ? [strat] : []);
+  }
+
   private actualizeazaStraturile(): void {
     for (const [an, strat] of this.straturiVechi) {
-      strat.visible = an === this.anSelectat();
+      strat.visible = an === this.anSelectat() || (this.swipeActiv() && an === this.anComparat());
       strat.opacity = this.opacitate() / 100;
     }
   }
