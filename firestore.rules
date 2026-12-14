@@ -2,26 +2,89 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isLoggedIn() { return request.auth != null; }
-    function isAdmin() {
-      return isLoggedIn() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.rol == 'admin';
+    function isLoggedIn() {
+      return request.auth != null;
     }
 
-    // fiecare utilizator isi vede si isi creeaza propriul profil; rolul il schimba doar adminul
+    function currentUserRole() {
+      return isLoggedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.rol
+        : null;
+    }
+
+    function isAdmin() {
+      return currentUserRole() == 'admin';
+    }
+
+    function isGhid() {
+      return currentUserRole() == 'ghid';
+    }
+
+    function isFutureTour(data) {
+      return data.data_ora is timestamp && data.data_ora > request.time;
+    }
+
+    // Permite unui utilizator logat doar sa se inscrie sau sa isi anuleze propria inscriere
+    // exclusiv pentru tururi care nu au inceput inca (data_ora > request.time).
+    function isSelfEnrollmentChange() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      let oldList = resource.data.participanti;
+      let newList = request.resource.data.participanti;
+      let uid = request.auth.uid;
+      let joining = !(uid in oldList)
+        && (uid in newList)
+        && newList.size() == oldList.size() + 1
+        && newList.hasAll(oldList);
+      let leaving = (uid in oldList)
+        && !(uid in newList)
+        && newList.size() == oldList.size() - 1
+        && oldList.hasAll(newList);
+      return isFutureTour(resource.data)
+        && oldList is list
+        && newList is list
+        && resource.data.ghid_id != uid
+        && affected.hasOnly(['participanti'])
+        && (joining || leaving);
+    }
+
+    // users: fiecare utilizator isi vede profilul; ghizii pot citi datele participantilor;
+    // adminul gestioneaza rolurile. Conturile noi primesc implicit rolul 'vizitator'.
     match /users/{uid} {
-      allow read: if isLoggedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if isLoggedIn() && request.auth.uid == uid && request.resource.data.rol == 'utilizator';
+      allow read: if isLoggedIn() && (request.auth.uid == uid || isGhid() || isAdmin());
+      allow create: if isLoggedIn()
+        && request.auth.uid == uid
+        && request.resource.data.rol == 'vizitator';
       allow update, delete: if isAdmin();
     }
 
-    // traseele: fiecare utilizator le vede si le modifica doar pe ale lui
+    // trasee: traseele personale salvate, vizibile si editabile doar de proprietar
     match /trasee/{id} {
       allow read, update, delete: if isLoggedIn() && resource.data.userId == request.auth.uid;
       allow create: if isLoggedIn() && request.resource.data.userId == request.auth.uid;
     }
 
-    // fotografiile vechi: toata lumea le vede, doar adminul le adauga
+    // trasee_ghidate: vizibile public; ghidul creeaza/editeaza/sterge propriile tururi viitoare;
+    // utilizatorii logati se pot inscrie/retrage doar la tururi viitoare; adminul poate modera/sterge.
+    match /trasee_ghidate/{id} {
+      allow read: if true;
+      allow create: if isGhid()
+        && request.resource.data.ghid_id == request.auth.uid
+        && request.resource.data.participanti is list
+        && request.resource.data.participanti.size() == 0
+        && isFutureTour(request.resource.data);
+      allow update: if isLoggedIn() && (
+        (isGhid()
+          && resource.data.ghid_id == request.auth.uid
+          && request.resource.data.ghid_id == resource.data.ghid_id
+          && isFutureTour(resource.data)
+          && isFutureTour(request.resource.data)
+          && request.resource.data.participanti == resource.data.participanti)
+        || isSelfEnrollmentChange()
+      );
+      allow delete: if (isGhid() && resource.data.ghid_id == request.auth.uid) || isAdmin();
+    }
+
+    // fotografii vechi: toata lumea le vede, doar adminul le modifica
     match /fotografii/{id} {
       allow read: if true;
       allow write: if isAdmin();
