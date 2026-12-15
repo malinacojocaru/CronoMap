@@ -1,0 +1,467 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.0821,
+          44.4352
+        ]
+      },
+      "properties": {
+        "id": 1,
+        "nume": "Stadionul Romcomit",
+        "cod_lmi": "",
+        "an_construire": 1923,
+        "an_demolare": 1934,
+        "distrus": true,
+        "descriere": "former football stadium in Romania",
+        "poza": "",
+        "wikidata": "http://www.wikidata.org/entity/Q7596449",
+        "commons_cat": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.09768,
+          44.43692
+        ]
+      },
+      "properties": {
+        "id": 2,
+        "nume": "Teatrul Național",
+        "cod_lmi": "",
+        "an_construire": 1853,
+        "an_demolare": 1940,
+        "distrus": true,
+        "descriere": "clădirea veche (1853-c1940) a Teatrului Național București",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Teatrul%20National%20Bucuresti%20cladirea%20veche.jpg?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q45408802",
+        "commons_cat": "National Theatre Bucharest (old building)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.088404,
+          44.428452
+        ]
+      },
+      "properties": {
+        "id": 3,
+        "nume": "Arsenalului Armatei din București",
+        "cod_lmi": "",
+        "an_construire": 1861,
+        "an_demolare": 1943,
+        "distrus": true,
+        "descriere": "principalul arsenal al Armatei Române între 1861 și 1943",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Postcard%20photo%20of%20the%20Army%20Arsenal%20Building%20and%20the%20Monument%20of%20Firefighters%20in%20Bucharest.png?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q119443397",
+        "commons_cat": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.09288,
+          44.43791
+        ]
+      },
+      "properties": {
+        "id": 4,
+        "nume": "Teatrul Liric",
+        "cod_lmi": "",
+        "an_construire": null,
+        "an_demolare": 1944,
+        "distrus": true,
+        "descriere": "teatru din Bucuresti",
+        "poza": "",
+        "wikidata": "http://www.wikidata.org/entity/Q60221664",
+        "commons_cat": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.086573,
+          44.452508
+        ]
+      },
+      "properties": {
+        "id": 5,
+        "nume": "Palatul Sturdza",
+        "cod_lmi": "",
+        "an_construire": 1901,
+        "an_demolare": 1946,
+        "distrus": true,
+        "descriere": "former palace in Bucharest",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Bucuresti%2C%20Palatul%20Gheorghe%20Sturdza%20%28Ministerul%20de%20Externe%29%20Gheorghe%20Sturdza%20Palace%20in%20Bucharest%20%2842694005794%29.jpg?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q15838128",
+        "commons_cat": "Sturdza Palace"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.141472222,
+          44.447333333
+        ]
+      },
+      "properties": {
+        "id": 6,
+        "nume": "Stadionul Unirea",
+        "cod_lmi": "",
+        "an_construire": 1924,
+        "an_demolare": 1950,
+        "distrus": true,
+        "descriere": "stadion demolat din București, România",
+        "poza": "",
+        "wikidata": "http://www.wikidata.org/entity/Q133815702",
+        "commons_cat": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.0766,
+          44.4362
+        ]
+      },
+      "properties": {
+        "id": 7,
+        "nume": "Stadionul Venus",
+        "cod_lmi": "",
+        "an_construire": 1931,
+        "an_demolare": 1953,
+        "distrus": true,
+        "descriere": "multi-purpose stadium, former home ground of football team Venus Bucharest",
+        "poza": "",
+        "wikidata": "http://www.wikidata.org/entity/Q7596456",
+        "commons_cat": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.09221,
+          44.41567
+        ]
+      },
+      "properties": {
+        "id": 8,
+        "nume": "gara Filaret",
+        "cod_lmi": "B-II-m-A-18800",
+        "an_construire": null,
+        "an_demolare": 1960,
+        "distrus": true,
+        "descriere": "gară din România",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Filaret%202.jpg?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q678737",
+        "commons_cat": "Filaret bus station"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.101347,
+          44.427988
+        ]
+      },
+      "properties": {
+        "id": 9,
+        "nume": "Spitalul Brâncovenesc",
+        "cod_lmi": "",
+        "an_construire": 1838,
+        "an_demolare": 1984,
+        "distrus": true,
+        "descriere": "hospital in Bucharest, Romania",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/SpitalulBrancovenesc.jpg?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q15632311",
+        "commons_cat": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.104723746,
+          44.427289366
+        ]
+      },
+      "properties": {
+        "id": 10,
+        "nume": "Sinagoga Cahal Cicu",
+        "cod_lmi": "",
+        "an_construire": 1883,
+        "an_demolare": 1985,
+        "distrus": true,
+        "descriere": "demolished synagogue in Romania",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Spanish%20Small%20Temple%2C%20%22Ca%27al%20Cicu%22%20synagogue%2C%20Temlul%20Mic%20Spaniol%2C%20located%20on%20located%20on%2037%20Banu%20Maracine%20Street%20in%20Bucharest%2C%20Romania%2C%201900.jpg?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q85802475",
+        "commons_cat": "Spanish Small Temple, Bucharest"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.1232738,
+          44.395873
+        ]
+      },
+      "properties": {
+        "id": 11,
+        "nume": "Mănăstirea Văcărești",
+        "cod_lmi": "",
+        "an_construire": 1716,
+        "an_demolare": 1986,
+        "distrus": true,
+        "descriere": "monastery (demolished in 1986) in Bucharest",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Biserica%20Manastirii%20Vacaresti.jpg?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q18542351",
+        "commons_cat": "Văcărești Monastery"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.095422,
+          44.430046
+        ]
+      },
+      "properties": {
+        "id": 12,
+        "nume": "Teatrul Regina Maria",
+        "cod_lmi": "",
+        "an_construire": null,
+        "an_demolare": 1986,
+        "distrus": true,
+        "descriere": "teatru din București",
+        "poza": "",
+        "wikidata": "http://www.wikidata.org/entity/Q60221507",
+        "commons_cat": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.152202,
+          44.437199
+        ]
+      },
+      "properties": {
+        "id": 13,
+        "nume": "Stadionul Național",
+        "cod_lmi": "",
+        "an_construire": 1953,
+        "an_demolare": 2007,
+        "distrus": true,
+        "descriere": "stadion din București, România (1953-2007)",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/National%20Stadium%2C%20Bucharest.JPG?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q15977299",
+        "commons_cat": "Lia-Manoliu-Stadium"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.118523342,
+          44.427917234
+        ]
+      },
+      "properties": {
+        "id": 14,
+        "nume": "Spitalul Caritas din Bucureşti",
+        "cod_lmi": "",
+        "an_construire": 1880,
+        "an_demolare": 2011,
+        "distrus": true,
+        "descriere": "spital din București, România",
+        "poza": "",
+        "wikidata": "http://www.wikidata.org/entity/Q65250404",
+        "commons_cat": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.1469,
+          44.433611111
+        ]
+      },
+      "properties": {
+        "id": 15,
+        "nume": "Patinoarul Mihai Flamaropol",
+        "cod_lmi": "",
+        "an_construire": 1958,
+        "an_demolare": 2016,
+        "distrus": true,
+        "descriere": "fost patinoar în București",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Flamaropol%20Ice%20Skating%20Rink.jpg?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q6845073",
+        "commons_cat": "Mihai Flamaropol Ice Rink (1958)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.07492,
+          44.46889
+        ]
+      },
+      "properties": {
+        "id": 16,
+        "nume": "Stadionul Arcul de Triumf (1913)",
+        "cod_lmi": "",
+        "an_construire": 1914,
+        "an_demolare": 2018,
+        "distrus": true,
+        "descriere": "fost stadion din București, România",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Stadionul%20Arcul%20de%20Triumf%202016.jpg?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q55633861",
+        "commons_cat": "Stadionul Arcul de Triumf (1914)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.040444,
+          44.412806
+        ]
+      },
+      "properties": {
+        "id": 17,
+        "nume": "Stadionul Steaua",
+        "cod_lmi": "",
+        "an_construire": 1974,
+        "an_demolare": 2018,
+        "distrus": true,
+        "descriere": "fost stadion de fotbal din Bucuresti , casa echipei Steaua",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Stadionul%20Steaua.jpg?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q909374",
+        "commons_cat": "Stadionul Steaua"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.056831,
+          44.455931
+        ]
+      },
+      "properties": {
+        "id": 18,
+        "nume": "Stadionul Giulești-Valentin Stănescu",
+        "cod_lmi": "",
+        "an_construire": 1939,
+        "an_demolare": 2019,
+        "distrus": true,
+        "descriere": "fost stadion din București",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Giulesti%20Stadium.JPG?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q1423327",
+        "commons_cat": "Giulești - Valentin Stănescu"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.102444,
+          44.455083
+        ]
+      },
+      "properties": {
+        "id": 19,
+        "nume": "Stadionul Dinamo",
+        "cod_lmi": "",
+        "an_construire": 1951,
+        "an_demolare": 2026,
+        "distrus": true,
+        "descriere": "Stadion din București",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Stadionul%20Dinamo%20front.JPG?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q1226240",
+        "commons_cat": "Dinamo Stadium (Bucharest)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.100904,
+          44.437506
+        ]
+      },
+      "properties": {
+        "id": 20,
+        "nume": "Blocul Carlton",
+        "cod_lmi": "",
+        "an_construire": null,
+        "an_demolare": null,
+        "distrus": true,
+        "descriere": "apartment building in Bucharest, Romania",
+        "poza": "https://commons.wikimedia.org/wiki/Special:FilePath/Iosif%20Berman%20-%20Marele%20cutremur%20din%20anul%201940.jpg?width=400",
+        "wikidata": "http://www.wikidata.org/entity/Q5042962",
+        "commons_cat": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.10825,
+          44.428055555
+        ]
+      },
+      "properties": {
+        "id": 21,
+        "nume": "Sinagoga Cahal Grande",
+        "cod_lmi": "",
+        "an_construire": 1819,
+        "an_demolare": null,
+        "distrus": true,
+        "descriere": "former synagogue in Bucharest, Romania",
+        "poza": "",
+        "wikidata": "http://www.wikidata.org/entity/Q85764293",
+        "commons_cat": "Grand Spanish Temple"
+      }
+    }
+  ]
+}

@@ -18,6 +18,7 @@ PUBLIC_OUTPUT_PATH = (
     Path(__file__).resolve().parent.parent / "public" / "data" / "monumente.geojson"
 )
 BOUNDS = {"lon_min": 25.9, "lon_max": 26.3, "lat_min": 44.3, "lat_max": 44.6}
+GENERIC_PLACEHOLDER_LABELS = {"casa", "casă", "house"}
 
 SPARQL_QUERY = """
 PREFIX geo: <http://www.opengis.net/ont/geosparql#>
@@ -96,6 +97,14 @@ def parse_year(value):
     return int(match.group(0)) if match else None
 
 
+def is_generic_placeholder(label, description, inception, image, commons_cat):
+    """Identifică etichete generice fără alte informații utile."""
+    normalized_label = re.sub(r"\s+", " ", label).strip().casefold()
+    return normalized_label in GENERIC_PLACEHOLDER_LABELS and not any(
+        (description, inception, image, commons_cat)
+    )
+
+
 def image_url(filename):
     """Construiește URL-ul de previzualizare Wikimedia Commons."""
     if not filename:
@@ -158,6 +167,7 @@ def fetch_missing_coordinates_count():
 def convert_rows(rows):
     """Deduplică după QID, verifică coordonatele și creează entitățile GeoJSON."""
     monuments = {}
+    removed_generic_placeholders = 0
     for row in rows:
         item_url = row["item"]["value"]
         qid = item_url.rstrip("/").rsplit("/", 1)[-1]
@@ -190,15 +200,24 @@ def convert_rows(rows):
             row.get("descriptionRo", {}).get("value", "")
             or row.get("descriptionEn", {}).get("value", "")
         ).strip()
+        inception = parse_year(row.get("inception", {}).get("value"))
+        image = row.get("image", {}).get("value", "")
+        commons_cat = row.get("commonsCat", {}).get("value", "")
+        if is_generic_placeholder(
+            label, description, inception, image, commons_cat
+        ):
+            removed_generic_placeholders += 1
+            continue
+
         monuments[qid] = {
             "qid": qid,
             "nume": label or qid,
             "cod_lmi": row.get("lmiCode", {}).get("value", ""),
-            "an": parse_year(row.get("inception", {}).get("value")),
+            "an": inception,
             "descriere": description or "Fără descriere disponibilă",
-            "poza": image_url(row.get("image", {}).get("value", "")),
+            "poza": image_url(image),
             "wikidata": item_url,
-            "commons_cat": row.get("commonsCat", {}).get("value", ""),
+            "commons_cat": commons_cat,
             "coordinates": [longitude, latitude],
         }
 
@@ -222,13 +241,13 @@ def convert_rows(rows):
                 },
             }
         )
-    return features
+    return features, removed_generic_placeholders
 
 
 def main():
     try:
         missing_coordinates_count = fetch_missing_coordinates_count()
-        features = convert_rows(fetch_results())
+        features, removed_generic_placeholders = convert_rows(fetch_results())
         if not features:
             raise RuntimeError(
                 "Nu au rămas monumente cu coordonate valide în zona București."
@@ -253,6 +272,7 @@ def main():
     print(f"Monumente cu an: {with_year}")
     print(f"Monumente cu poză: {with_image}")
     print(f"Monumente cu commons_cat: {with_commons_category}")
+    print(f"Intrări generice „Casa” eliminate: {removed_generic_placeholders}")
     print(f"Iteme LMI B- fără coordonate: {missing_coordinates_count}")
     print(f"GeoJSON salvat: {OUTPUT_PATH}")
     print(f"Copie GeoJSON: {PUBLIC_OUTPUT_PATH}")
