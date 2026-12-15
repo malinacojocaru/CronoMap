@@ -123,11 +123,13 @@ Scriptul interoghează Wikidata și scrie `data/monumente.geojson`, apoi îl cop
 
 ## Hărțile vechi în aplicație
 
+Dalele hărților vechi sunt în `public/harti/` și se servesc odată cu aplicația, deci panoul „Hartă veche” apare direct după `npm start`.
+
+Trebuie regenerate doar dacă schimbați punctele de control din `data/georeferentiere/` sau conturul unei hărți din script:
+
 1. Puneți imaginile originale în `data/harti/` (numele fișierelor sunt la „Resurse GIS”).
 2. Instalați dependențele: `python -m pip install -r tools/requirements.txt`
-3. Generați dalele (circa 2 minute, 33 MB): `python tools/genereaza_dale.py`
-
-Scriptul georeferențiază imaginile cu punctele de control din `data/georeferentiere/` și scrie dalele în `public/harti/` (folder ignorat de git). Pe hartă apare apoi panoul „Hartă veche”, cu anul și opacitatea. Fără dale, aplicația merge normal, dar panoul nu apare.
+3. Generați dalele (circa 2 minute): `python tools/genereaza_dale.py`, apoi faceți commit la `public/harti/`.
 
 Cu „Compară cu swipe” apare o linie care se trage stânga-dreapta: în stânga e harta aleasă, în dreapta harta de azi sau altă hartă veche.
 
