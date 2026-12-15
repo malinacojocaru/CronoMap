@@ -2,27 +2,51 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, formatAuthError } from '../../services/auth.service';
+import { IconComponent } from '../../components/icon/icon.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, IconComponent],
   template: `
-    <div class="page-narrow">
-      <div class="card">
-        <div class="header">
-          <h2>{{ modInregistrare() ? 'Creare cont' : 'Autentificare' }}</h2>
-          <p class="page-subtitle">
-            {{
-              modInregistrare()
-                ? 'Creează un cont de vizitator pentru a salva trasee și a te înscrie la tururi ghidate.'
-                : 'Intră în contul tău CronoMap.'
-            }}
-          </p>
+    <div class="login">
+      <div class="card login-card">
+        <div class="login-brand" aria-hidden="true">
+          <span class="lb-dot"></span><span class="lb-bar"></span><span class="lb-dot"></span><span class="lb-bar"></span><span class="lb-dot"></span>
         </div>
 
+        <div class="mode-switch" role="tablist" aria-label="Alege acțiunea">
+          <button
+            type="button"
+            role="tab"
+            [class.active]="!modInregistrare()"
+            [attr.aria-selected]="!modInregistrare()"
+            (click)="modInregistrare() && schimbaMod()"
+          >
+            Autentificare
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [class.active]="modInregistrare()"
+            [attr.aria-selected]="modInregistrare()"
+            (click)="!modInregistrare() && schimbaMod()"
+          >
+            Cont nou
+          </button>
+        </div>
+
+        <h1 class="login-title">{{ modInregistrare() ? 'Creează un cont' : 'Intră în cont' }}</h1>
+        <p class="login-sub">
+          {{
+            modInregistrare()
+              ? 'Cu un cont de vizitator poți salva trasee și te poți înscrie la tururi ghidate.'
+              : 'Bine ai revenit în CronoMap.'
+          }}
+        </p>
+
         @if (eroare()) {
-          <div class="alert alert-error" role="alert">{{ eroare() }}</div>
+          <div class="alert alert-error" role="alert"><app-icon name="alert" [size]="16" />{{ eroare() }}</div>
         }
 
         <form (ngSubmit)="trimite()" class="stack">
@@ -85,45 +109,107 @@ import { AuthService, formatAuthError } from '../../services/auth.service';
             </div>
           }
 
-          <button type="submit" class="btn btn-primary" [disabled]="loading()">
+          <button type="submit" class="btn btn-primary btn-block submit" [disabled]="loading()">
             {{
               loading()
-                ? 'Se procesează...'
+                ? 'Se procesează…'
                 : modInregistrare()
-                  ? 'Creează cont'
+                  ? 'Creează contul'
                   : 'Intră în cont'
             }}
           </button>
         </form>
 
         <p class="switch-mode">
+          {{ modInregistrare() ? 'Ai deja cont?' : 'Nu ai cont?' }}
           <a href="" (click)="$event.preventDefault(); schimbaMod()">
-            {{ modInregistrare() ? 'Am deja cont – mergi la autentificare' : 'Nu ai cont? Creează unul' }}
+            {{ modInregistrare() ? 'Intră în cont' : 'Creează unul' }}
           </a>
         </p>
       </div>
     </div>
   `,
   styles: [`
-    .header {
-      margin-bottom: 18px;
+    .login {
+      min-height: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 56px 16px 64px;
     }
-    .header h2 {
-      margin: 0 0 6px;
-      color: var(--cm-espresso);
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      padding: 28px 28px 24px;
+      box-shadow: var(--cm-shadow);
+    }
+    .login-brand {
+      display: flex;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .lb-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 5px solid var(--cm-m2);
+      background: #fff;
+      flex: none;
+    }
+    .lb-bar {
+      height: 6px;
+      flex: 1;
+      background: var(--cm-m2);
+    }
+    .lb-bar:nth-of-type(2) { background: linear-gradient(90deg, var(--cm-m2), var(--cm-m3)); }
+    .lb-dot:nth-of-type(3) { border-color: var(--cm-m3); }
+    .lb-bar:nth-of-type(4) { background: linear-gradient(90deg, var(--cm-m3), var(--cm-m4)); }
+    .lb-dot:nth-of-type(5) { border-color: var(--cm-m4); }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--cm-panel);
+      margin-bottom: 22px;
+    }
+    .mode-switch button {
+      height: 38px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--cm-ink-2);
+      font-weight: 700;
+      font-size: 0.9375rem;
+      transition: background-color 160ms var(--cm-ease), color 160ms var(--cm-ease);
+    }
+    .mode-switch button.active {
+      background: var(--cm-ink);
+      color: #fff;
+    }
+    .login-title {
+      font-size: 1.625rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .login-sub {
+      margin: 6px 0 20px;
+      color: var(--cm-ink-2);
+    }
+    .submit {
+      min-height: 46px;
+      margin-top: 4px;
+      font-size: 1rem;
     }
     .switch-mode {
-      margin: 18px 0 0;
+      margin-top: 18px;
       text-align: center;
-      font-size: 14px;
+      font-size: 0.9375rem;
+      color: var(--cm-ink-2);
     }
     .switch-mode a {
-      color: var(--cm-accent);
-      text-decoration: none;
-      font-weight: 500;
-    }
-    .switch-mode a:hover {
-      text-decoration: underline;
+      font-weight: 700;
     }
   `],
 })

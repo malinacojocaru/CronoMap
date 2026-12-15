@@ -3,6 +3,8 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, Rol, UserProfile } from '../../services/auth.service';
+import { IconComponent } from '../../components/icon/icon.component';
+import { DataRoPipe } from '../../components/data-ro.pipe';
 import { MapTourOverlayService } from '../../services/map-tour-overlay.service';
 import {
   TraseeGhidateService,
@@ -16,86 +18,103 @@ type AdminTab = 'utilizatori' | 'trasee' | 'resurse';
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, IconComponent, DataRoPipe],
   template: `
     <div class="page">
-      <div class="page-header">
+      <header class="page-header">
         <div>
-          <h2>Panou administrator</h2>
+          <h1 class="page-title">Panou admin</h1>
           <p class="page-subtitle">
-            Gestionează rolurile utilizatorilor, moderează traseele ghidate și administrează resursele aplicației.
+            Schimbă rolurile utilizatorilor, moderează traseele ghidate și gestionează resursele aplicației.
           </p>
         </div>
-      </div>
+      </header>
 
-      <div class="tabs">
+      <div class="tabs" role="tablist" aria-label="Secțiuni administrare">
         <button
           class="tab-btn"
+          role="tab"
           [class.active]="activeTab() === 'utilizatori'"
+          [attr.aria-selected]="activeTab() === 'utilizatori'"
           (click)="activeTab.set('utilizatori')"
         >
-          Utilizatori și roluri ({{ utilizatori().length }})
+          Utilizatori și roluri <span class="count">{{ utilizatori().length }}</span>
         </button>
         <button
           class="tab-btn"
+          role="tab"
           [class.active]="activeTab() === 'trasee'"
+          [attr.aria-selected]="activeTab() === 'trasee'"
           (click)="activeTab.set('trasee')"
         >
-          Trasee ghidate ({{ traseeGhidate().length }})
+          Trasee ghidate <span class="count">{{ traseeGhidate().length }}</span>
         </button>
         <button
           class="tab-btn"
+          role="tab"
           [class.active]="activeTab() === 'resurse'"
+          [attr.aria-selected]="activeTab() === 'resurse'"
           (click)="activeTab.set('resurse')"
         >
-          Monumente & Fotografii
+          Monumente și fotografii
         </button>
       </div>
 
       @if (eroare()) {
-        <div class="alert alert-error">{{ eroare() }}</div>
+        <div class="alert alert-error" role="alert"><app-icon name="alert" [size]="16" />{{ eroare() }}</div>
       }
 
       @if (mesaj()) {
-        <div class="alert alert-success">{{ mesaj() }}</div>
+        <div class="alert alert-success" role="status"><app-icon name="check" [size]="16" />{{ mesaj() }}</div>
       }
 
       @if (loading()) {
-        <div class="empty-state">Se încarcă datele panoului de administrare...</div>
+        <div class="skeleton" style="height: 320px" aria-busy="true" aria-label="Se încarcă datele de administrare"></div>
       } @else if (activeTab() === 'utilizatori') {
-        <div class="card">
-          <div class="search-bar">
-            <input
-              class="input"
-              [ngModel]="userSearch()"
-              (ngModelChange)="userSearch.set($event)"
-              placeholder="Caută utilizator după nume, email sau rol..."
-            />
+        <div class="card table-card">
+          <div class="table-tools">
+            <div class="search-wrap">
+              <app-icon name="search" [size]="18" class="search-icon" />
+              <input
+                class="input search-input"
+                type="search"
+                aria-label="Caută utilizator"
+                [ngModel]="userSearch()"
+                (ngModelChange)="userSearch.set($event)"
+                placeholder="Caută după nume, email sau rol"
+              />
+            </div>
+            <span class="muted small">
+              <span class="num">{{ utilizatoriFiltrati().length }}</span> din <span class="num">{{ utilizatori().length }}</span>
+            </span>
           </div>
 
           <div class="table-wrap">
-            <table class="users-table">
+            <table class="data-table">
               <thead>
                 <tr>
-                  <th>Nume</th>
-                  <th>Email</th>
-                  <th>Rol</th>
-                  <th>Acțiune</th>
+                  <th scope="col">Nume</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Rol</th>
+                  <th scope="col"><span class="sr-only">Acțiune</span></th>
                 </tr>
               </thead>
               <tbody>
                 @for (u of utilizatoriFiltrati(); track u.id) {
-                  <tr>
-                    <td>
-                      <strong>{{ u.nume }}</strong>
-                      @if (esteContulMeu(u.id)) {
-                        <span class="badge badge-accent">Tu</span>
-                      }
+                  <tr [class.is-me]="esteContulMeu(u.id)">
+                    <td data-label="Nume">
+                      <span class="name-cell">
+                        <strong>{{ u.nume }}</strong>
+                        @if (esteContulMeu(u.id)) {
+                          <span class="badge badge-own">Tu</span>
+                        }
+                      </span>
                     </td>
-                    <td class="muted">{{ u.email }}</td>
-                    <td>
+                    <td data-label="Email" class="email">{{ u.email }}</td>
+                    <td data-label="Rol">
                       <select
                         class="select role-select"
+                        [attr.aria-label]="'Rolul lui ' + u.nume"
                         [disabled]="esteContulMeu(u.id) || savingUid() === u.id"
                         [ngModel]="pendingRoles()[u.id] ?? u.rol"
                         (ngModelChange)="seteazaRolDraft(u.id, $event)"
@@ -105,7 +124,7 @@ type AdminTab = 'utilizatori' | 'trasee' | 'resurse';
                         <option value="admin">Administrator</option>
                       </select>
                     </td>
-                    <td>
+                    <td class="action-cell">
                       @if (esteContulMeu(u.id)) {
                         <span class="muted small">Nu îți poți schimba propriul rol</span>
                       } @else {
@@ -114,14 +133,16 @@ type AdminTab = 'utilizatori' | 'trasee' | 'resurse';
                           [disabled]="!rolModificat(u) || savingUid() === u.id"
                           (click)="salveazaRol(u)"
                         >
-                          {{ savingUid() === u.id ? 'Se salvează...' : 'Salvează rol' }}
+                          {{ savingUid() === u.id ? 'Se salvează…' : 'Salvează rolul' }}
                         </button>
                       }
                     </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="4" class="empty-cell">Niciun utilizator găsit.</td>
+                    <td colspan="4" class="empty-cell">
+                      Niciun utilizator nu corespunde căutării „{{ userSearch().trim() }}”.
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -129,119 +150,253 @@ type AdminTab = 'utilizatori' | 'trasee' | 'resurse';
           </div>
         </div>
       } @else if (activeTab() === 'trasee') {
-        <div class="stack">
-          @for (tour of traseeGhidate(); track tour.id) {
-            <article class="card mod-card">
-              <div>
-                <div class="row">
-                  <h4>{{ tour.nume }}</h4>
-                  @if (esteTrecut(tour)) {
-                    <span class="badge badge-muted">Încheiat</span>
-                  }
-                </div>
-                <div class="muted small">
-                  📅 {{ tour.data_ora | date: 'dd.MM.yyyy, HH:mm' }}
-                  @if (tour.ghid_nume) {
-                    • Ghid: {{ tour.ghid_nume }}
-                  }
-                  • {{ tour.monumente.length }} monumente
-                  • {{ tour.participanti.length }} participanți
-                </div>
-              </div>
-              <div class="row">
-                <button class="btn btn-secondary btn-sm" (click)="veziPeHarta(tour)">
-                  Vezi pe hartă
-                </button>
-                <button class="btn btn-danger btn-sm" (click)="stergeTraseuGhidat(tour)">
-                  Șterge
-                </button>
-              </div>
-            </article>
-          } @empty {
-            <div class="empty-state">Nu există trasee ghidate în baza de date.</div>
-          }
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Data</th>
+                  <th scope="col">Traseu</th>
+                  <th scope="col">Ghid</th>
+                  <th scope="col" class="numcol">Stații</th>
+                  <th scope="col" class="numcol">Înscriși</th>
+                  <th scope="col">Stare</th>
+                  <th scope="col"><span class="sr-only">Acțiuni</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (tour of traseeGhidate(); track tour.id) {
+                  <tr [class.is-past]="esteTrecut(tour)">
+                    <td data-label="Data" class="num nowrap">
+                      {{ tour.data_ora | date: 'dd.MM.yyyy' }}
+                      <span class="muted">{{ tour.data_ora | dataRo: 'ora' }}</span>
+                    </td>
+                    <td data-label="Traseu"><strong>{{ tour.nume }}</strong></td>
+                    <td data-label="Ghid">{{ tour.ghid_nume || '—' }}</td>
+                    <td data-label="Stații" class="num numcol">{{ tour.monumente.length }}</td>
+                    <td data-label="Înscriși" class="num numcol">{{ tour.participanti.length }}</td>
+                    <td data-label="Stare">
+                      @if (esteTrecut(tour)) {
+                        <span class="state state-past">Încheiat</span>
+                      } @else {
+                        <span class="state state-open">Programat</span>
+                      }
+                    </td>
+                    <td class="action-cell">
+                      <div class="row nowrap">
+                        <button class="btn btn-secondary btn-sm" (click)="veziPeHarta(tour)">
+                          <app-icon name="map" [size]="16" />
+                          Hartă
+                        </button>
+                        <button class="btn btn-danger btn-sm" (click)="stergeTraseuGhidat(tour)">
+                          <app-icon name="trash" [size]="16" />
+                          Șterge
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="empty-cell">Nu există trasee ghidate în baza de date.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
       } @else {
         <div class="slots-grid">
-          <div class="card">
-            <h3>Editare monumente (ArcGIS Editor)</h3>
+          <div class="card slot">
+            <span class="roundel slot-roundel" aria-hidden="true"><app-icon name="stops" [size]="18" /></span>
+            <h2 class="slot-title">Editare monumente</h2>
             <p class="muted">
-              Această secțiune este rezervată integrării widget-ului ArcGIS <code>Editor</code>
-              pentru adăugarea și modificarea monumentelor istorice pe hartă (Diana Velciu).
+              Aici va fi widget-ul ArcGIS <code>Editor</code>, pentru adăugarea și modificarea
+              monumentelor istorice direct pe hartă.
             </p>
+            <span class="badge">În lucru</span>
           </div>
-          <div class="card">
-            <h3>Fotografii de altădată</h3>
+          <div class="card slot">
+            <span class="roundel slot-roundel slot-photo" aria-hidden="true"><app-icon name="image" [size]="18" /></span>
+            <h2 class="slot-title">Fotografii de altădată</h2>
             <p class="muted">
-              Această secțiune este rezervată administrării colecției <code>fotografii</code>
-              din Firestore și asocierii imaginilor istorice din Wikimedia Commons (Mălina Cojocaru).
+              Aici va fi administrarea colecției <code>fotografii</code> din Firestore și asocierea
+              imaginilor istorice din Wikimedia Commons cu monumentele.
             </p>
+            <span class="badge">În lucru</span>
           </div>
         </div>
       }
     </div>
   `,
   styles: [`
-    .search-bar {
-      margin-bottom: 14px;
-      max-width: 360px;
+    .table-card {
+      padding: 0;
+      overflow: hidden;
+    }
+    .table-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--cm-line);
+    }
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 380px;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 13px;
+      color: var(--cm-ink-3);
+      pointer-events: none;
+    }
+    .search-input {
+      padding-left: 40px;
     }
     .table-wrap {
       overflow-x: auto;
     }
-    .users-table {
+    .data-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 14px;
+      font-size: 0.9375rem;
     }
-    .users-table th,
-    .users-table td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--cm-border);
+    .data-table th {
       text-align: left;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--cm-ink-3);
+      background: #fafbfc;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--cm-line);
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--cm-line);
       vertical-align: middle;
     }
-    .users-table th {
-      color: var(--cm-muted);
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
+    .data-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    .data-table tbody tr:hover td {
+      background: #fafbfc;
+    }
+    .data-table tr.is-me td {
+      background: #fffbea;
+    }
+    .data-table tr.is-past td {
+      color: var(--cm-ink-3);
+    }
+    .name-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .email {
+      color: var(--cm-ink-2);
+      overflow-wrap: anywhere;
+    }
+    .numcol {
+      text-align: right;
+    }
+    .nowrap {
+      white-space: nowrap;
+      flex-wrap: nowrap;
     }
     .role-select {
       width: auto;
-      min-width: 150px;
+      min-width: 170px;
+      min-height: 36px;
       padding: 6px 10px;
+      font-size: 0.9375rem;
     }
-    .muted {
-      color: var(--cm-muted);
-    }
-    .small {
-      font-size: 13px;
+    .action-cell {
+      text-align: right;
     }
     .empty-cell {
       text-align: center;
-      color: var(--cm-muted);
-      padding: 24px;
-    }
-    .mod-card {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .mod-card h4 {
-      margin: 0 0 4px;
-      color: var(--cm-espresso);
+      color: var(--cm-ink-3);
+      padding: 32px 18px !important;
     }
     .slots-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 16px;
     }
-    .slots-grid h3 {
-      margin: 0 0 8px;
-      color: var(--cm-espresso);
+    .slot {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 22px;
+    }
+    .slot-roundel {
+      --line: var(--cm-m2);
+    }
+    .slot-photo {
+      --line: var(--cm-m4);
+    }
+    .slot-title {
+      font-size: 1.125rem;
+      font-weight: 750;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 720px) {
+      .data-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+      }
+      .data-table,
+      .data-table tbody,
+      .data-table tr,
+      .data-table td {
+        display: block;
+        width: 100%;
+      }
+      .data-table tr {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--cm-line);
+      }
+      .data-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 4px 0;
+        border-bottom: 0;
+        text-align: right;
+      }
+      .data-table td[data-label]::before {
+        content: attr(data-label);
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: var(--cm-ink-3);
+        text-align: left;
+      }
+      .data-table .action-cell {
+        justify-content: flex-end;
+        padding-top: 10px;
+      }
+      .data-table tbody tr:hover td,
+      .data-table tr.is-me td {
+        background: transparent;
+      }
+      .data-table tr.is-me {
+        background: #fffbea;
+      }
+      .role-select {
+        min-width: 0;
+      }
     }
   `],
 })
