@@ -10,3 +10,4 @@ src/environments/environment.local.ts
 __pycache__/
 *.pyc
 data/harti/
+public/harti/

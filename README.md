@@ -121,6 +121,16 @@ python tools/wikidata_to_geojson.py
 
 Scriptul interoghează Wikidata și scrie `data/monumente.geojson`, apoi îl copiază identic în `public/data/monumente.geojson`. Proprietățile GeoJSON sunt `id` (identificator numeric), `nume`, `cod_lmi`, `an`, `descriere`, `poza` (URL Commons), `wikidata` (URL-ul itemului) și `commons_cat` (categoria Wikimedia Commons); geometria conține coordonatele WGS84 în ordinea longitudine, latitudine.
 
+## Hărțile vechi în aplicație
+
+1. Puneți imaginile originale în `data/harti/` (numele fișierelor sunt la „Resurse GIS”).
+2. Instalați dependențele: `python -m pip install -r tools/requirements.txt`
+3. Generați dalele (circa 2 minute, 33 MB): `python tools/genereaza_dale.py`
+
+Scriptul georeferențiază imaginile cu punctele de control din `data/georeferentiere/` și scrie dalele în `public/harti/` (folder ignorat de git). Pe hartă apare apoi panoul „Hartă veche”, cu anul și opacitatea. Fără dale, aplicația merge normal, dar panoul nu apare.
+
+Cu „Compară cu swipe” apare o linie care se trage stânga-dreapta: în stânga e harta aleasă, în dreapta harta de azi sau altă hartă veche.
+
 ## Încărcarea monumentelor în aplicație
 
 Aplicația încarcă `public/data/monumente.geojson` local, la `/data/monumente.geojson`, într-un `GeoJSONLayer`. Selectarea unui punct afișează numele, codul LMI, anul, descrierea, fotografia actuală dacă există și linkul către Wikidata. Cheia ArcGIS este citită din environment și nu este inclusă în date sau în documentație.
