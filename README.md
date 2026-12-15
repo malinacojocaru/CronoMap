@@ -117,6 +117,7 @@ Instalați dependența scriptului cu `python -m pip install -r tools/requirement
 
 ```bash
 python tools/wikidata_to_geojson.py
+python tools/wikidata_disparute_to_geojson.py
 ```
 
 Scriptul interoghează Wikidata și scrie `data/monumente.geojson`, apoi îl copiază identic în `public/data/monumente.geojson`. Proprietățile GeoJSON sunt `id` (identificator numeric), `nume`, `cod_lmi`, `an`, `descriere`, `poza` (URL Commons), `wikidata` (URL-ul itemului) și `commons_cat` (categoria Wikimedia Commons); geometria conține coordonatele WGS84 în ordinea longitudine, latitudine.
@@ -133,9 +134,11 @@ Trebuie regenerate doar dacă schimbați punctele de control din `data/georefere
 
 Cu „Compară cu swipe” apare o linie care se trage stânga-dreapta: în stânga e harta aleasă, în dreapta harta de azi sau altă hartă veche.
 
+Al doilea script generează `data/cladiri_disparute.geojson` și copia sa din `public/data`. Datele conțin anii de construire și demolare, descrierea, fotografia de arhivă și linkul Wikidata. Intrările cu numele generic `Casa` și fără alte informații utile sunt omise din lista monumentelor curente.
+
 ## Încărcarea monumentelor în aplicație
 
-Aplicația încarcă `public/data/monumente.geojson` local, la `/data/monumente.geojson`, într-un `GeoJSONLayer`. Selectarea unui punct afișează numele, codul LMI, anul, descrierea, fotografia actuală dacă există și linkul către Wikidata. Cheia ArcGIS este citită din environment și nu este inclusă în date sau în documentație.
+Aplicația încarcă `public/data/monumente.geojson` local, la `/data/monumente.geojson`, într-un `GeoJSONLayer`. Clădirile dispărute sunt încărcate separat din `/data/cladiri_disparute.geojson` și folosesc puncte de culoare diferită. Selectarea unui punct afișează detaliile specifice stratului, fotografia dacă există și linkul către Wikidata. Cheia ArcGIS este citită din environment și nu este inclusă în date sau în documentație.
 
 ## Publicare
 

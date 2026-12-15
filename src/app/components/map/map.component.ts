@@ -342,6 +342,7 @@ export class MapComponent {
   private layerAdded = false;
   private tourLayer: GraphicsLayer | null = null;
   private monumentsLayer: GeoJSONLayer | null = null;
+  private demolishedBuildingsLayer: GeoJSONLayer | null = null;
   private renderSeq = 0;
   private lastAuthUid: string | null | undefined = undefined;
   private map?: EsriMap;
@@ -388,7 +389,7 @@ export class MapComponent {
       outFields: ['*'],
       renderer: new SimpleRenderer({
         symbol: new SimpleMarkerSymbol({
-          color: [31, 91, 216, 1],
+          color: [46, 125, 50, 0.95],
           size: 9,
           outline: { color: [255, 255, 255, 255], width: 1.75 },
         }),
@@ -401,13 +402,40 @@ export class MapComponent {
     });
 
     this.monumentsLayer = monuments;
+
+    const demolishedBuildings = new GeoJSONLayer({
+      url: '/data/cladiri_disparute.geojson',
+      title: 'Clădiri dispărute',
+      outFields: ['*'],
+      renderer: new SimpleRenderer({
+        symbol: new SimpleMarkerSymbol({
+          color: [205, 92, 92, 0.95],
+          size: 9,
+          outline: { color: [255, 255, 255, 255], width: 1.5 },
+        }),
+      }),
+      popupTemplate: {
+        title: '{nume}',
+        outFields: ['*'],
+        content: ({ graphic }) => this.createDemolishedPopupContent(graphic.attributes),
+      },
+    });
+
+    this.demolishedBuildingsLayer = demolishedBuildings;
     mapElement.map.add(monuments);
+    mapElement.map.add(demolishedBuildings);
     this.tourLayer = new GraphicsLayer({ title: 'Traseu selectat' });
     mapElement.map.add(this.tourLayer);
     void this.renderTourOverlay(this.tourOverlay.activeTour());
     void monuments.load().catch((error: unknown) => {
       console.error('Nu s-a putut încărca stratul de monumente din GeoJSON.', error);
       this.layerError.set('Monumentele nu s-au putut încărca. Încercați să reîncărcați pagina.');
+    });
+    void demolishedBuildings.load().catch((error: unknown) => {
+      console.error('Nu s-a putut încărca stratul clădirilor dispărute din GeoJSON.', error);
+      this.layerError.set(
+        'Clădirile dispărute nu s-au putut încărca. Încercați să reîncărcați pagina.',
+      );
     });
   }
 
@@ -418,6 +446,7 @@ export class MapComponent {
       this.anComparat.set(null);
     }
     this.anSelectat.set(an);
+    this.actualizeazaMonumentele(an);
     this.actualizeazaStraturile();
   }
 
@@ -458,6 +487,16 @@ export class MapComponent {
     for (const [an, strat] of this.straturiVechi) {
       strat.visible = an === this.anSelectat() || (this.swipeActiv() && an === this.anComparat());
       strat.opacity = this.opacitate() / 100;
+    }
+  }
+
+  private actualizeazaMonumentele(an: number | null): void {
+    if (this.monumentsLayer) {
+      this.monumentsLayer.definitionExpression = an === null ? '' : `an <= ${an}`;
+    }
+    if (this.demolishedBuildingsLayer) {
+      this.demolishedBuildingsLayer.definitionExpression =
+        an === null ? '' : `an_construire <= ${an} AND an_demolare > ${an}`;
     }
   }
 
@@ -591,6 +630,53 @@ export class MapComponent {
     content.className = 'cm-popup';
     const year = attributes['an'];
 
+    this.appendMedia(attributes, content);
+
+    const facts = document.createElement('dl');
+    facts.className = 'cm-popup-facts';
+    facts.append(
+      ...this.createDetail('Cod LMI', attributes['cod_lmi'], 'cm-popup-code'),
+      ...this.createDetail(
+        'An',
+        year === null || year === undefined || year === '' ? 'necunoscut' : year,
+      ),
+    );
+    content.append(facts);
+    this.appendDescription(attributes, content);
+    return content;
+  }
+
+  private createDemolishedPopupContent(attributes: Record<string, unknown>): HTMLElement {
+    const content = document.createElement('div');
+    content.className = 'cm-popup';
+    const constructionYear = attributes['an_construire'];
+    const demolitionYear = attributes['an_demolare'];
+
+    this.appendMedia(attributes, content);
+
+    const facts = document.createElement('dl');
+    facts.className = 'cm-popup-facts';
+    facts.append(
+      ...this.createDetail('Cod LMI', attributes['cod_lmi'], 'cm-popup-code'),
+      ...this.createDetail(
+        'An construire',
+        constructionYear === null || constructionYear === undefined || constructionYear === ''
+          ? 'necunoscut'
+          : constructionYear,
+      ),
+      ...this.createDetail(
+        'An demolare',
+        demolitionYear === null || demolitionYear === undefined || demolitionYear === ''
+          ? 'necunoscut'
+          : demolitionYear,
+      ),
+    );
+    content.append(facts);
+    this.appendDescription(attributes, content);
+    return content;
+  }
+
+  private appendMedia(attributes: Record<string, unknown>, content: HTMLElement): void {
     const photoUrl = this.httpUrl(attributes['poza']);
     if (photoUrl) {
       const image = document.createElement('img');
@@ -604,22 +690,6 @@ export class MapComponent {
       content.append(image);
     }
 
-    const facts = document.createElement('dl');
-    facts.className = 'cm-popup-facts';
-    facts.append(
-      ...this.createDetail('Cod LMI', attributes['cod_lmi'], 'cm-popup-code'),
-      ...this.createDetail('An', year === null || year === undefined || year === '' ? 'necunoscut' : year),
-    );
-    content.append(facts);
-
-    const description = this.displayValue(attributes['descriere']);
-    if (description) {
-      const text = document.createElement('p');
-      text.className = 'cm-popup-desc';
-      text.textContent = description;
-      content.append(text);
-    }
-
     const wikidataUrl = this.httpUrl(attributes['wikidata']);
     if (wikidataUrl) {
       const link = document.createElement('a');
@@ -630,8 +700,16 @@ export class MapComponent {
       link.textContent = 'Vezi pe Wikidata';
       content.append(link);
     }
+  }
 
-    return content;
+  private appendDescription(attributes: Record<string, unknown>, content: HTMLElement): void {
+    const description = this.displayValue(attributes['descriere']);
+    if (description) {
+      const text = document.createElement('p');
+      text.className = 'cm-popup-desc';
+      text.textContent = description;
+      content.append(text);
+    }
   }
 
   private createDetail(label: string, value: unknown, valueClass = ''): HTMLElement[] {
