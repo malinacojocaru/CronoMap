@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { FirebaseError } from '@angular/fire/app';
 import { AuthService, UserProfile } from '../../services/auth.service';
+import { IconComponent } from '../../components/icon/icon.component';
+import { DataRoPipe } from '../../components/data-ro.pipe';
 import { MapTourOverlayService } from '../../services/map-tour-overlay.service';
 import { Monument, MonumentsService } from '../../services/monuments.service';
 import {
@@ -16,377 +18,485 @@ import { UsersService } from '../../services/users.service';
 @Component({
   selector: 'app-ghid',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, IconComponent, DataRoPipe],
   template: `
     <div class="page">
-      <div class="page-header">
+      <header class="page-header">
         <div>
-          <h2>Panou ghid turistic</h2>
+          <h1 class="page-title">Panou ghid</h1>
           <p class="page-subtitle">
-            Creează, editează și gestionează traseele tale ghidate și vizualizează participanții înscriși.
+            Programează tururi, alege stațiile în ordinea în care le vizitați și vezi cine s-a înscris.
           </p>
         </div>
 
         @if (!formOpen()) {
-          <button class="btn btn-primary" (click)="deschideCreare()">+ Creează traseu ghidat</button>
+          <button class="btn btn-tour" (click)="deschideCreare()">
+            <app-icon name="plus" [size]="18" />
+            Traseu ghidat nou
+          </button>
         }
-      </div>
+      </header>
 
       @if (eroare()) {
-        <div class="alert alert-error">{{ eroare() }}</div>
+        <div class="alert alert-error" role="alert"><app-icon name="alert" [size]="16" />{{ eroare() }}</div>
       }
 
       @if (mesaj()) {
-        <div class="alert alert-success">{{ mesaj() }}</div>
+        <div class="alert alert-success" role="status"><app-icon name="check" [size]="16" />{{ mesaj() }}</div>
       }
 
       @if (formOpen()) {
-        <section class="card form-card">
-          <h3>{{ editingId() ? 'Editează traseul ghidat' : 'Traseu ghidat nou' }}</h3>
+        <section class="card form-card" aria-labelledby="form-titlu">
+          <h2 id="form-titlu" class="form-title">{{ editingId() ? 'Editează traseul ghidat' : 'Traseu ghidat nou' }}</h2>
 
-          <form (ngSubmit)="salveazaForm()" class="stack">
-            <div class="field">
-              <label for="nume">Nume traseu</label>
-              <input
-                id="nume"
-                class="input"
-                name="nume"
-                [(ngModel)]="formNume"
-                placeholder="Ex. Bucureștiul interbelic – Calea Victoriei"
-                required
-              />
-            </div>
+          <form (ngSubmit)="salveazaForm()">
+            <div class="form-grid">
+              <div class="stack">
+                <div class="field">
+                  <label for="nume">Nume traseu</label>
+                  <input
+                    id="nume"
+                    class="input"
+                    name="nume"
+                    [(ngModel)]="formNume"
+                    placeholder="Ex. Bucureștiul interbelic pe Calea Victoriei"
+                    required
+                  />
+                </div>
 
-            <div class="field">
-              <label for="descriere">Descriere</label>
-              <textarea
-                id="descriere"
-                class="textarea"
-                name="descriere"
-                rows="3"
-                [(ngModel)]="formDescriere"
-                placeholder="Scurtă prezentare a turului, punctul de întâlnire etc."
-              ></textarea>
-            </div>
+                <div class="field">
+                  <label for="descriere">Descriere</label>
+                  <textarea
+                    id="descriere"
+                    class="textarea"
+                    name="descriere"
+                    rows="4"
+                    [(ngModel)]="formDescriere"
+                    placeholder="Scurtă prezentare a turului, punctul de întâlnire etc."
+                  ></textarea>
+                </div>
 
-            <div class="date-row">
-              <div class="field">
-                <label for="data">Data</label>
-                <input
-                  id="data"
-                  class="input"
-                  type="date"
-                  name="data"
-                  [min]="minDate()"
-                  [(ngModel)]="formData"
-                  required
-                />
+                <div class="date-row">
+                  <div class="field">
+                    <label for="data">Data</label>
+                    <input
+                      id="data"
+                      class="input"
+                      type="date"
+                      name="data"
+                      [min]="minDate()"
+                      [(ngModel)]="formData"
+                      required
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="ora">Ora de plecare</label>
+                    <input id="ora" class="input" type="time" name="ora" [(ngModel)]="formOra" required />
+                  </div>
+                </div>
               </div>
-              <div class="field">
-                <label for="ora">Ora</label>
-                <input id="ora" class="input" type="time" name="ora" [(ngModel)]="formOra" required />
-              </div>
-            </div>
 
-            <div class="field">
-              <label for="searchMonument">Monumente incluse ({{ selectedMonumentIds().length }})</label>
-              <input
-                id="searchMonument"
-                class="input"
-                name="searchMonument"
-                [ngModel]="monumentQuery()"
-                (ngModelChange)="monumentQuery.set($event)"
-                placeholder="Caută monument după nume sau cod LMI..."
-              />
-
-              @if (monumentQuery().trim().length >= 2) {
-                <div class="search-results">
-                  @for (m of monumenteFiltrate(); track m.id) {
-                    <button
-                      type="button"
-                      class="search-item"
-                      [disabled]="selectedMonumentIds().includes(m.id)"
-                      (click)="adaugaMonument(m.id)"
-                    >
-                      <span>{{ m.nume }}</span>
-                      <span class="search-sub">
-                        {{ m.cod_lmi || ('#' + m.id) }}
-                        @if (selectedMonumentIds().includes(m.id)) {
-                          (adăugat)
+              <div class="stops-col">
+                <div class="field">
+                  <label for="searchMonument">
+                    Stații
+                    <span class="count">{{ selectedMonumentIds().length }}</span>
+                  </label>
+                  <div class="search-wrap">
+                    <app-icon name="search" [size]="18" class="search-icon" />
+                    <input
+                      id="searchMonument"
+                      class="input search-input"
+                      name="searchMonument"
+                      autocomplete="off"
+                      [ngModel]="monumentQuery()"
+                      (ngModelChange)="monumentQuery.set($event)"
+                      placeholder="Caută monument după nume sau cod LMI"
+                    />
+                    @if (monumentQuery().trim().length >= 2) {
+                      <div class="search-results" role="listbox" aria-label="Rezultate">
+                        @for (m of monumenteFiltrate(); track m.id) {
+                          <button
+                            type="button"
+                            class="search-item"
+                            role="option"
+                            [disabled]="selectedMonumentIds().includes(m.id)"
+                            (click)="adaugaMonument(m.id)"
+                          >
+                            <span class="si-name">{{ m.nume }}</span>
+                            <span class="si-code">
+                              @if (selectedMonumentIds().includes(m.id)) {
+                                <app-icon name="check" [size]="14" /> adăugat
+                              } @else {
+                                {{ m.cod_lmi || ('#' + m.id) }}
+                              }
+                            </span>
+                          </button>
+                        } @empty {
+                          <div class="search-empty">Niciun monument găsit pentru „{{ monumentQuery().trim() }}”.</div>
                         }
-                      </span>
-                    </button>
-                  } @empty {
-                    <div class="search-empty">Niciun monument găsit.</div>
-                  }
-                </div>
-              }
-
-              @if (selectedMonumentIds().length > 0) {
-                <div class="selected-list">
-                  @for (id of selectedMonumentIds(); track id; let i = $index) {
-                    <div class="selected-item">
-                      <span><strong>{{ i + 1 }}.</strong> {{ numeMonument(id) }}</span>
-                      <div class="row">
-                        <button
-                          type="button"
-                          class="btn btn-secondary btn-sm"
-                          [disabled]="i === 0"
-                          (click)="mutaMonument(i, -1)"
-                          title="Mută mai sus"
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          class="btn btn-secondary btn-sm"
-                          [disabled]="i === selectedMonumentIds().length - 1"
-                          (click)="mutaMonument(i, 1)"
-                          title="Mută mai jos"
-                        >
-                          ↓
-                        </button>
-                        <button
-                          type="button"
-                          class="btn btn-danger btn-sm"
-                          (click)="eliminaMonument(id)"
-                        >
-                          ✕
-                        </button>
                       </div>
-                    </div>
-                  }
+                    }
+                  </div>
                 </div>
-              } @else {
-                <p class="hint">Selectează cel puțin un monument pentru traseu.</p>
-              }
+
+                @if (selectedMonumentIds().length > 0) {
+                  <ol class="line-v builder">
+                    @for (id of selectedMonumentIds(); track id; let i = $index) {
+                      <li>
+                        <span class="dot">{{ i + 1 }}</span>
+                        <div class="stop-body">
+                          <div class="stop-name">{{ numeMonument(id) }}</div>
+                        </div>
+                        <div class="stop-tools">
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-icon"
+                            [disabled]="i === 0"
+                            (click)="mutaMonument(i, -1)"
+                            [attr.aria-label]="'Mută mai sus: ' + numeMonument(id)"
+                            title="Mută mai sus"
+                          >
+                            <app-icon name="up" [size]="16" />
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-icon"
+                            [disabled]="i === selectedMonumentIds().length - 1"
+                            (click)="mutaMonument(i, 1)"
+                            [attr.aria-label]="'Mută mai jos: ' + numeMonument(id)"
+                            title="Mută mai jos"
+                          >
+                            <app-icon name="down" [size]="16" />
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-icon remove"
+                            (click)="eliminaMonument(id)"
+                            [attr.aria-label]="'Elimină: ' + numeMonument(id)"
+                            title="Elimină"
+                          >
+                            <app-icon name="x" [size]="16" />
+                          </button>
+                        </div>
+                      </li>
+                    }
+                  </ol>
+                } @else {
+                  <div class="stops-empty">
+                    <div class="empty-line" aria-hidden="true"><i></i><b></b><i></i></div>
+                    <p class="hint">Caută și adaugă cel puțin un monument. Ordinea stațiilor e ordinea turului.</p>
+                  </div>
+                }
+              </div>
             </div>
 
-            <div class="row">
-              <button type="submit" class="btn btn-primary" [disabled]="saving()">
-                {{ saving() ? 'Se salvează...' : editingId() ? 'Salvează modificările' : 'Publică traseul' }}
-              </button>
-              <button type="button" class="btn btn-secondary" (click)="inchideForm()">
-                Anulează
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" (click)="inchideForm()">Anulează</button>
+              <button type="submit" class="btn btn-tour" [disabled]="saving()">
+                {{ saving() ? 'Se salvează…' : editingId() ? 'Salvează modificările' : 'Publică traseul' }}
               </button>
             </div>
           </form>
         </section>
       }
 
-      @if (loading()) {
-        <div class="empty-state">Se încarcă traseele tale ghidate...</div>
-      } @else {
-        <div class="stack">
-          @for (tour of traseeleMele(); track tour.id) {
-            <article class="card tour-card" [class.tour-past]="esteTrecut(tour)">
-              <div class="tour-header">
-                <div>
-                  <h3 class="tour-title">{{ tour.nume }}</h3>
-                  <div class="tour-meta">
-                    <span>📅 {{ tour.data_ora | date: 'dd.MM.yyyy, HH:mm' }}</span>
-                    <span>• {{ tour.monumente.length }} monumente</span>
-                    <span>• {{ tour.participanti.length }} participanți</span>
-                  </div>
-                </div>
-                @if (esteTrecut(tour)) {
-                  <span class="badge badge-muted">Încheiat</span>
-                }
-              </div>
-
-              @if (tour.descriere) {
-                <p class="tour-desc">{{ tour.descriere }}</p>
-              }
-
-              @if (tour.monumente.length > 0) {
-                <div class="chip-list">
-                  @for (mId of tour.monumente; track $index) {
-                    <span class="chip">{{ $index + 1 }}. {{ numeMonument(mId) }}</span>
-                  }
-                </div>
-              }
-
-              <div class="row">
-                <button class="btn btn-secondary btn-sm" (click)="veziPeHarta(tour)">
-                  Vezi pe hartă
-                </button>
-                <button class="btn btn-secondary btn-sm" (click)="toggleParticipanti(tour)">
-                  {{ expandedTourId() === tour.id ? 'Ascunde participanții' : 'Participanți (' + tour.participanti.length + ')' }}
-                </button>
-                @if (!esteTrecut(tour)) {
-                  <button class="btn btn-secondary btn-sm" (click)="deschideEditare(tour)">
-                    Editează
-                  </button>
-                }
-                <button class="btn btn-danger btn-sm" (click)="stergeTraseu(tour)">
-                  Șterge
-                </button>
-              </div>
-
-              @if (expandedTourId() === tour.id) {
-                <div class="participants-panel">
-                  <h4>Participanți înscriși</h4>
-                  @if (loadingParticipants()) {
-                    <p class="hint">Se încarcă lista participanților...</p>
-                  } @else if (participantsByTour()[tour.id]?.length) {
-                    <ul class="participants-list">
-                      @for (p of participantsByTour()[tour.id]; track p.id) {
-                        <li>
-                          <strong>{{ p.nume }}</strong>
-                          <span class="participant-email">{{ p.email }}</span>
-                        </li>
-                      }
-                    </ul>
-                  } @else {
-                    <p class="hint">Nu există participanți înscriși încă.</p>
-                  }
-                </div>
-              }
-            </article>
-          } @empty {
-            <div class="empty-state">
-              Nu ai creat încă niciun traseu ghidat. Apasă „+ Creează traseu ghidat” pentru a începe.
-            </div>
-          }
+      <section class="section">
+        <div class="section-header">
+          <h2 class="section-title">Tururile tale <span class="count">{{ traseeleMele().length }}</span></h2>
         </div>
-      }
+
+        @if (loading()) {
+          <div class="stack" aria-busy="true" aria-label="Se încarcă traseele tale ghidate">
+            <div class="skeleton skeleton-card"></div>
+            <div class="skeleton skeleton-card"></div>
+          </div>
+        } @else {
+          <div class="stack">
+            @for (tour of traseeleMele(); track tour.id) {
+              <article class="card tour" [class.is-past]="esteTrecut(tour)">
+                <div class="when" [class.past]="esteTrecut(tour)" [attr.aria-label]="tour.data_ora | date: 'dd.MM.yyyy, HH:mm'">
+                  <span class="when-day">{{ tour.data_ora | dataRo: 'zi' }}</span>
+                  <span class="when-month">{{ tour.data_ora | dataRo: 'luna' }}</span>
+                  <span class="when-time">{{ tour.data_ora | dataRo: 'ora' }}</span>
+                </div>
+
+                <div class="tour-main">
+                  <div class="tour-head">
+                    <div>
+                      <h3 class="tour-title">{{ tour.nume }}</h3>
+                      <div class="tour-meta">
+                        <span><app-icon name="calendar" [size]="15" />{{ tour.data_ora | dataRo: 'zi-sapt' }}, {{ tour.data_ora | date: 'dd.MM.yyyy' }}</span>
+                        <span><app-icon name="stops" [size]="15" /><span class="num">{{ tour.monumente.length }}</span> monumente</span>
+                        <span><app-icon name="users" [size]="15" /><span class="num">{{ tour.participanti.length }}</span> înscriși</span>
+                      </div>
+                    </div>
+                    @if (esteTrecut(tour)) {
+                      <span class="state state-past">Încheiat</span>
+                    } @else {
+                      <span class="state state-own">Programat</span>
+                    }
+                  </div>
+
+                  @if (tour.descriere) {
+                    <p class="tour-desc">{{ tour.descriere }}</p>
+                  }
+
+                  @if (tour.monumente.length > 0) {
+                    <ol class="line-h" [class.past]="esteTrecut(tour)" [attr.aria-label]="'Stațiile traseului (' + tour.monumente.length + ')'">
+                      @for (mId of tour.monumente; track $index) {
+                        <li><span class="stop-name">{{ numeMonument(mId) }}</span></li>
+                      }
+                    </ol>
+                  }
+
+                  <div class="tour-actions">
+                    <button
+                      class="btn btn-secondary btn-sm"
+                      [attr.aria-expanded]="expandedTourId() === tour.id"
+                      (click)="toggleParticipanti(tour)"
+                    >
+                      <app-icon name="users" [size]="16" />
+                      {{ expandedTourId() === tour.id ? 'Ascunde participanții' : 'Participanți (' + tour.participanti.length + ')' }}
+                    </button>
+                    <button class="btn btn-secondary btn-sm" (click)="veziPeHarta(tour)">
+                      <app-icon name="map" [size]="16" />
+                      Vezi pe hartă
+                    </button>
+                    @if (!esteTrecut(tour)) {
+                      <button class="btn btn-secondary btn-sm" (click)="deschideEditare(tour)">
+                        <app-icon name="edit" [size]="16" />
+                        Editează
+                      </button>
+                    }
+                    <button class="btn btn-danger btn-sm" (click)="stergeTraseu(tour)">
+                      <app-icon name="trash" [size]="16" />
+                      Șterge
+                    </button>
+                  </div>
+
+                  @if (expandedTourId() === tour.id) {
+                    <div class="participants">
+                      <h4 class="participants-title">Participanți înscriși</h4>
+                      @if (loadingParticipants()) {
+                        <p class="hint">Se încarcă lista participanților…</p>
+                      } @else if (participantsByTour()[tour.id]?.length) {
+                        <table class="participants-table">
+                          <thead>
+                            <tr><th scope="col">Nume</th><th scope="col">Email</th></tr>
+                          </thead>
+                          <tbody>
+                            @for (p of participantsByTour()[tour.id]; track p.id) {
+                              <tr>
+                                <td><strong>{{ p.nume }}</strong></td>
+                                <td><a [href]="'mailto:' + p.email">{{ p.email }}</a></td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      } @else {
+                        <p class="hint">Nu s-a înscris încă nimeni.</p>
+                      }
+                    </div>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <div class="empty-state">
+                <div class="empty-line" aria-hidden="true"><i></i><b></b><i></i><b></b><i></i></div>
+                <strong>Niciun tur încă</strong>
+                <p>Apasă „Traseu ghidat nou”, alege data, ora și stațiile, apoi publică turul.</p>
+              </div>
+            }
+          </div>
+        }
+      </section>
     </div>
   `,
   styles: [`
     .form-card {
+      padding: 24px;
+      margin-bottom: 8px;
+      box-shadow: var(--cm-shadow);
+    }
+    .form-title {
+      font-size: 1.25rem;
+      font-weight: 750;
       margin-bottom: 20px;
     }
-    .form-card h3 {
-      margin: 0 0 14px;
-      color: var(--cm-espresso);
+    .form-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 28px;
     }
     .date-row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: 1fr 1fr;
       gap: 12px;
     }
+    .stops-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 18px;
+      border-radius: var(--cm-radius-sm);
+      background: var(--cm-panel);
+    }
+    .stops-col label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stops-col .count {
+      background: var(--cm-surface);
+    }
+    .search-wrap {
+      position: relative;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 13px;
+      color: var(--cm-ink-3);
+      pointer-events: none;
+    }
+    .search-input {
+      padding-left: 40px;
+    }
     .search-results {
-      border: 1px solid var(--cm-border);
-      border-radius: 7px;
-      background: #fff;
-      max-height: 200px;
+      position: absolute;
+      z-index: 5;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      max-height: 280px;
       overflow-y: auto;
-      margin-top: 4px;
+      padding: 6px;
+      border: 1px solid var(--cm-line);
+      border-radius: var(--cm-radius-sm);
+      background: var(--cm-surface);
+      box-shadow: var(--cm-shadow-lift);
     }
     .search-item {
       width: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border: none;
-      border-bottom: 1px solid #f0e8dc;
-      background: #fff;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
       text-align: left;
-      font-size: 13px;
+      font-size: 0.9375rem;
+      color: var(--cm-ink);
     }
-    .search-item:hover:not(:disabled) {
-      background: var(--cm-surface-alt);
+    .search-item:hover:not(:disabled),
+    .search-item:focus-visible {
+      background: var(--cm-m2-tint);
     }
     .search-item:disabled {
-      color: var(--cm-muted);
+      color: var(--cm-ink-3);
       cursor: default;
     }
-    .search-sub {
-      color: var(--cm-muted);
-      font-size: 12px;
+    .si-name {
+      font-weight: 600;
+    }
+    .si-code {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--cm-mono);
+      font-size: 0.75rem;
+      color: var(--cm-ink-3);
       white-space: nowrap;
     }
     .search-empty {
-      padding: 10px;
-      font-size: 13px;
-      color: var(--cm-muted);
+      padding: 12px;
+      font-size: 0.9375rem;
+      color: var(--cm-ink-3);
     }
-    .selected-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .selected-item {
-      display: flex;
-      justify-content: space-between;
+    .builder > li {
       align-items: center;
-      gap: 10px;
-      padding: 7px 10px;
-      border-radius: 7px;
-      background: var(--cm-surface-alt);
-      border: 1px solid var(--cm-border);
-      font-size: 13px;
+      padding-bottom: 10px;
     }
-    .hint {
-      margin: 4px 0 0;
-      font-size: 13px;
-      color: var(--cm-muted);
+    .builder .stop-body {
+      padding-top: 0;
     }
-    .tour-card {
+    .stop-tools {
+      display: flex;
+      gap: 2px;
+    }
+    .stop-tools .btn-icon {
+      width: 32px;
+      min-height: 32px;
+    }
+    .stop-tools .remove:hover:not(:disabled) {
+      color: var(--cm-danger);
+      background: var(--cm-danger-tint);
+    }
+    .stops-empty {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-    }
-    .tour-card.tour-past {
-      background: #faf7f2;
-      border-color: #e4ddd0;
-    }
-    .tour-header {
-      display: flex;
-      justify-content: space-between;
       align-items: flex-start;
       gap: 10px;
+      padding: 6px 2px;
     }
-    .tour-title {
-      margin: 0 0 4px;
-      color: var(--cm-espresso);
-      font-size: 18px;
-    }
-    .tour-meta {
+    .form-actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--cm-muted);
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--cm-line);
     }
-    .tour-desc {
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.5;
+    .participants {
+      padding-top: 16px;
+      border-top: 1px solid var(--cm-line);
     }
-    .participants-panel {
-      margin-top: 4px;
-      padding-top: 12px;
-      border-top: 1px solid var(--cm-border);
+    .participants-title {
+      font-size: 0.9375rem;
+      font-weight: 750;
+      margin-bottom: 8px;
     }
-    .participants-panel h4 {
-      margin: 0 0 8px;
-      font-size: 14px;
-      color: var(--cm-espresso);
+    .participants-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
     }
-    .participants-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .participants-list li {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+    .participants-table th {
+      text-align: left;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--cm-ink-3);
       padding: 6px 10px;
-      border-radius: 6px;
-      background: var(--cm-surface-alt);
-      font-size: 13px;
+      border-bottom: 1px solid var(--cm-line);
     }
-    .participant-email {
-      color: var(--cm-muted);
+    .participants-table td {
+      padding: 10px;
+      border-bottom: 1px solid var(--cm-line);
+      overflow-wrap: anywhere;
+    }
+    .participants-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    @media (max-width: 820px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+    }
+    @media (max-width: 480px) {
+      .date-row {
+        grid-template-columns: 1fr;
+      }
+      .form-card {
+        padding: 18px;
+      }
+      .form-actions .btn {
+        flex: 1;
+      }
     }
   `],
 })
