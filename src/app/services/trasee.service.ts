@@ -17,6 +17,7 @@ export interface Traseu {
   userId: string;
   nume: string;
   monumente: number[];
+  monumenteDetalii?: Array<{ id: number; nume: string; lon: number; lat: number }>;
   distanta_km: number;
   durata_min: number;
   created_at?: Timestamp | null;

@@ -12,13 +12,14 @@ import {
   esteTraseuTrecut,
 } from '../../services/trasee-ghidate.service';
 import { UsersService } from '../../services/users.service';
+import { MonumentAdminComponent } from './monument-admin.component';
 
 type AdminTab = 'utilizatori' | 'trasee' | 'resurse';
 
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [FormsModule, DatePipe, IconComponent, DataRoPipe],
+  imports: [FormsModule, DatePipe, IconComponent, DataRoPipe, MonumentAdminComponent],
   template: `
     <div class="page">
       <header class="page-header">
@@ -205,25 +206,38 @@ type AdminTab = 'utilizatori' | 'trasee' | 'resurse';
           </div>
         </div>
       } @else {
-        <div class="slots-grid">
-          <div class="card slot">
-            <span class="roundel slot-roundel" aria-hidden="true"><app-icon name="stops" [size]="18" /></span>
-            <h2 class="slot-title">Editare monumente</h2>
-            <p class="muted">
-              Aici va fi widget-ul ArcGIS <code>Editor</code>, pentru adăugarea și modificarea
-              monumentelor istorice direct pe hartă.
-            </p>
-            <span class="badge">În lucru</span>
-          </div>
-          <div class="card slot">
-            <span class="roundel slot-roundel slot-photo" aria-hidden="true"><app-icon name="image" [size]="18" /></span>
-            <h2 class="slot-title">Fotografii de altădată</h2>
-            <p class="muted">
-              Aici va fi administrarea colecției <code>fotografii</code> din Firestore și asocierea
-              imaginilor istorice din Wikimedia Commons cu monumentele.
-            </p>
-            <span class="badge">În lucru</span>
-          </div>
+        <div class="resource-sections">
+          <section class="resource-section card">
+            <button type="button" class="resource-section-head" (click)="monumenteExpandate.set(!monumenteExpandate())" [attr.aria-expanded]="monumenteExpandate()">
+              <span class="resource-title">
+                <span class="roundel slot-roundel" aria-hidden="true"><app-icon name="stops" [size]="18" /></span>
+                <span><strong>Editare monumente</strong><small>Listă, căutare, adăugare și modificare</small></span>
+              </span>
+              <app-icon [name]="monumenteExpandate() ? 'up' : 'down'" [size]="20" />
+            </button>
+            @if (monumenteExpandate()) {
+              <div class="resource-content"><app-monument-admin /></div>
+            }
+          </section>
+
+          <section class="resource-section card">
+            <button type="button" class="resource-section-head" (click)="fotografiiExpandate.set(!fotografiiExpandate())" [attr.aria-expanded]="fotografiiExpandate()">
+              <span class="resource-title">
+                <span class="roundel slot-roundel slot-photo" aria-hidden="true"><app-icon name="image" [size]="18" /></span>
+                <span><strong>Fotografii de altădată</strong><small>Administrarea colecției fotografii</small></span>
+              </span>
+              <app-icon [name]="fotografiiExpandate() ? 'up' : 'down'" [size]="20" />
+            </button>
+            @if (fotografiiExpandate()) {
+              <div class="resource-content">
+                <p class="muted">
+                  Aici va fi administrarea colecției <code>fotografii</code> din Firestore și asocierea
+                  imaginilor istorice din Wikimedia Commons cu monumentele.
+                </p>
+                <span class="badge">În lucru</span>
+              </div>
+            }
+          </section>
         </div>
       }
     </div>
@@ -324,11 +338,26 @@ type AdminTab = 'utilizatori' | 'trasee' | 'resurse';
       color: var(--cm-ink-3);
       padding: 32px 18px !important;
     }
-    .slots-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
+    .resource-sections { display: grid; gap: 14px; }
+    .resource-section { padding: 0; overflow: hidden; }
+    .resource-section-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+      border: 0;
+      background: transparent;
+      color: var(--cm-ink);
+      cursor: pointer;
+      text-align: left;
     }
+    .resource-section-head:hover { background: #fafbfc; }
+    .resource-title { display: flex; align-items: center; gap: 10px; }
+    .resource-title > span:last-child { display: grid; gap: 2px; }
+    .resource-title small { color: var(--cm-ink-2); font-weight: 500; }
+    .resource-content { padding: 16px 18px 18px; border-top: 1px solid var(--cm-line); }
     .slot {
       display: flex;
       flex-direction: column;
@@ -418,6 +447,8 @@ export class AdminComponent {
   savingUid = signal<string | null>(null);
   eroare = signal('');
   mesaj = signal('');
+  monumenteExpandate = signal(true);
+  fotografiiExpandate = signal(false);
 
   private loadSeq = 0;
 
