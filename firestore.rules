@@ -85,6 +85,12 @@ service cloud.firestore {
     }
 
     // fotografii vechi: toata lumea le vede, doar adminul le modifica
+    match /monumente/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // fotografii vechi: toata lumea le vede, doar adminul le modifica
     match /fotografii/{id} {
       allow read: if true;
       allow write: if isAdmin();

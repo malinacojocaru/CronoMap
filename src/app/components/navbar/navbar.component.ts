@@ -31,6 +31,7 @@ import { IconComponent } from '../icon/icon.component';
         <nav class="links" aria-label="Navigare principală">
           <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Hartă</a>
           <a routerLink="/trasee-ghidate" routerLinkActive="active">Trasee ghidate</a>
+          <a routerLink="/trasee-tematice" routerLinkActive="active">Trasee tematice</a>
 
           @if (auth.user()) {
             <a routerLink="/trasee" routerLinkActive="active">Traseele mele</a>
